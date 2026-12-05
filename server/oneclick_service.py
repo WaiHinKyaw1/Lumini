@@ -66,6 +66,25 @@ JOBS_DIR.mkdir(parents=True, exist_ok=True)
 # Job status tracking
 _job_store: dict[str, dict[str, Any]] = {}
 
+
+def cleanup_old_jobs(temp_max_age_sec: int = 7200, job_max_age_sec: int = 43200) -> None:
+    """Remove expired temp and job directories so the worker disk does not fill up."""
+    now = time.time()
+    try:
+        for entry in JOBS_DIR.iterdir():
+            if not entry.is_dir():
+                continue
+            try:
+                age = now - entry.stat().st_mtime
+                max_age = temp_max_age_sec if entry.name.startswith("temp_") else job_max_age_sec
+                if age > max_age:
+                    shutil.rmtree(entry, ignore_errors=True)
+                    _job_store.pop(entry.name, None)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
 # ─────────────────────────── Utility ───────────────────────────
 
 def find_ffmpeg() -> str:
@@ -2703,6 +2722,7 @@ async def fetch_video_url(url: str = Form(...)):
     clean_url = url.strip()
     if not clean_url:
         raise HTTPException(status_code=400, detail="URL cannot be empty")
+    cleanup_old_jobs()
     temp_id = str(uuid.uuid4())[:10]
     temp_dir = JOBS_DIR / f"temp_{temp_id}"
     temp_dir.mkdir(parents=True, exist_ok=True)
@@ -2775,6 +2795,7 @@ async def start_job(
     dubbing_mode: str = Form("drama_dialogue"),
 ):
     """Upload video, use pre-downloaded temp_id, or provide YouTube/TikTok URL and start OneClick pipeline."""
+    cleanup_old_jobs()
     job_id = str(uuid.uuid4())[:12]
     job_dir = JOBS_DIR / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
