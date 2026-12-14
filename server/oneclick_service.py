@@ -1447,6 +1447,23 @@ def format_burmese_dialogue_cues(
     return cues_out
 
 
+def hex_to_ass_color(hex_color: str, opacity_pct: float = 65.0) -> str:
+    """Convert #RRGGBB hex and opacity percentage (0-100) to ASS &HAABBGGRR color."""
+    clean = str(hex_color or "#000000").strip().lstrip("#")
+    if len(clean) == 3:
+        clean = "".join(c * 2 for c in clean)
+    if len(clean) != 6:
+        clean = "000000"
+    try:
+        r = int(clean[0:2], 16)
+        g = int(clean[2:4], 16)
+        b = int(clean[4:6], 16)
+    except ValueError:
+        r, g, b = 0, 0, 0
+    alpha_val = max(0, min(255, int(round(255 * (1.0 - max(0.0, min(100.0, float(opacity_pct))) / 100.0)))))
+    return f"&H{alpha_val:02X}{b:02X}{g:02X}{r:02X}"
+
+
 def generate_burmese_ass(
     tts_results: list[dict],
     output_ass: Path,
@@ -1462,6 +1479,8 @@ def generate_burmese_ass(
     subtitle_width: Optional[float] = None,
     subtitle_height: Optional[float] = None,
     subtitle_style: str = "font-akkhayar",
+    subtitle_bg_color: Optional[str] = None,
+    subtitle_bg_opacity: float = 65.0,
     hook_title: str = "",
 ) -> Path:
     """Generate ASS subtitle file with Akkhayar21 font in clean Movie Recap style.
@@ -1509,6 +1528,20 @@ def generate_burmese_ass(
     margin_v = 0
     margin_lr = int(canvas_w * (0.16 if is_portrait else 0.12))
 
+    bg_clean = str(subtitle_bg_color or "").strip().lower()
+    use_bg_box = bool(bg_clean and bg_clean not in ("none", "transparent", "off") and float(subtitle_bg_opacity or 0) > 0)
+    if use_bg_box:
+        ass_bg_col = hex_to_ass_color(bg_clean, subtitle_bg_opacity)
+        default_style_line = (
+            f"Style: Default,{font_name},{font_size},&H00FFFFFF,&H000000FF,{ass_bg_col},&H00000000,"
+            f"-1,0,0,0,100,100,0,0,3,10,0,2,{margin_lr},{margin_lr},{margin_v},1"
+        )
+    else:
+        default_style_line = (
+            f"Style: Default,{font_name},{font_size},&H0000E6FF,&H000000FF,&H00000000,&H00000000,"
+            f"-1,0,0,0,100,100,0,0,1,3.5,1.2,2,{margin_lr},{margin_lr},{margin_v},1"
+        )
+
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {canvas_w}
@@ -1518,7 +1551,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{font_name},{font_size},&H0000E6FF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3.5,1.2,2,{margin_lr},{margin_lr},{margin_v},1
+{default_style_line}
 Style: IntroHook,{font_name},{hook_font_size},&H0000E6FF,&H000000FF,&H00000000,&HB0000000,-1,0,0,0,100,100,0,0,1,5.5,2.5,2,{margin_lr},{margin_lr},{hook_margin_v},1
 
 [Events]
@@ -1765,6 +1798,8 @@ def render_smart_sync_video(
     subtitle_width: Optional[float] = None,
     subtitle_height: Optional[float] = None,
     subtitle_style: str = "font-akkhayar",
+    subtitle_bg_color: Optional[str] = None,
+    subtitle_bg_opacity: float = 65.0,
     watermark_text: str = "",
     logo_path: Optional[Path] = None,
     logo_x: Optional[float] = None,
@@ -1873,6 +1908,8 @@ def render_smart_sync_video(
         subtitle_width=subtitle_width,
         subtitle_height=subtitle_height,
         subtitle_style=subtitle_style,
+        subtitle_bg_color=subtitle_bg_color,
+        subtitle_bg_opacity=subtitle_bg_opacity,
         hook_title=hook_title,
     )
     srt_path = job_dir / "burmese_subtitles.srt"
@@ -2385,9 +2422,13 @@ def download_media_from_url(url: str, job_dir: Path, job_id: str) -> Path:
     clean_url = extract_clean_url(url)
     resolved_url = resolve_media_url(clean_url)
 
-    is_rednote = any(d in resolved_url.lower() for d in ["xhslink.com", "xiaohongshu.com", "rednote"])
-    is_tiktok_or_douyin = any(d in resolved_url.lower() for d in ["tiktok.com", "douyin.com", "tikwm.com"])
+    is_rednote = any(d in clean_url.lower() or d in resolved_url.lower() for d in ["xhslink.com", "xiaohongshu.com", "rednote"])
+    is_tiktok_or_douyin = any(d in clean_url.lower() or d in resolved_url.lower() for d in ["tiktok.com", "douyin.com", "tikwm.com"])
     platform_name = "Rednote (小红书)" if is_rednote else ("TikTok / Douyin" if is_tiktok_or_douyin else "YouTube / Web")
+
+    # If TikTok shortlink redirected to generic homepage/anti-bot page, preserve original clean_url
+    if is_tiktok_or_douyin and ("?_r=" in resolved_url or resolved_url.rstrip("/") in ("https://www.tiktok.com", "https://tiktok.com")):
+        resolved_url = clean_url
 
     update_job(job_id, step="download", progress=3,
                message=f"Downloading video from {platform_name} link...")
@@ -2402,10 +2443,10 @@ def download_media_from_url(url: str, job_dir: Path, job_id: str) -> Path:
             return mp4_path
         print("[Rednote] Direct extraction failed, falling back to yt-dlp...")
 
-    # For TikTok / Douyin, attempt TikWM direct extraction FIRST
+    # For TikTok / Douyin, attempt TikWM direct extraction FIRST (try original clean_url first, then resolved_url)
     if is_tiktok_or_douyin:
-        print(f"[TikTok] Direct API extraction for {resolved_url[:60]}...")
-        if download_tiktok_fallback(resolved_url, mp4_path):
+        print(f"[TikTok] Direct API extraction for {clean_url[:60]}...")
+        if download_tiktok_fallback(clean_url, mp4_path) or (resolved_url != clean_url and download_tiktok_fallback(resolved_url, mp4_path)):
             print(f"[TikTok] Download successful: {mp4_path.stat().st_size} bytes")
             return mp4_path
         print("[TikTok] Direct API failed, falling back to yt-dlp...")
@@ -2485,6 +2526,8 @@ def run_oneclick_pipeline(
     subtitle_width: Optional[float] = 85.0,
     subtitle_height: Optional[float] = 12.0,
     subtitle_style: str = "font-akkhayar",
+    subtitle_bg_color: Optional[str] = None,
+    subtitle_bg_opacity: float = 65.0,
     watermark_text: str = "",
     logo_path: Optional[Path] = None,
     logo_x: Optional[float] = None,
@@ -2637,6 +2680,8 @@ def run_oneclick_pipeline(
             subtitle_width=subtitle_width,
             subtitle_height=subtitle_height,
             subtitle_style=subtitle_style,
+            subtitle_bg_color=subtitle_bg_color,
+            subtitle_bg_opacity=subtitle_bg_opacity,
             watermark_text=watermark_text,
             logo_path=logo_path,
             logo_x=logo_x,
@@ -2775,6 +2820,8 @@ async def start_job(
     subtitle_width: Optional[float] = Form(None),
     subtitle_height: Optional[float] = Form(None),
     subtitle_style: str = Form("font-akkhayar"),
+    subtitle_bg_color: Optional[str] = Form(None),
+    subtitle_bg_opacity: float = Form(65.0),
     watermark_text: str = Form(""),
     logo_file: Optional[UploadFile] = File(default=None),
     logo_x: Optional[float] = Form(None),
@@ -2920,6 +2967,8 @@ async def start_job(
         subtitle_width=subtitle_width,
         subtitle_height=subtitle_height,
         subtitle_style=subtitle_style,
+        subtitle_bg_color=subtitle_bg_color,
+        subtitle_bg_opacity=subtitle_bg_opacity,
         watermark_text=watermark_text,
         logo_path=logo_path,
         logo_x=logo_x,

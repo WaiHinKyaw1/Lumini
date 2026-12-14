@@ -136,6 +136,9 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
   const [subtitleWidth, setSubtitleWidth] = useState<number>(68);
   const [subtitleHeight, setSubtitleHeight] = useState<number>(14);
   const [subtitleStyle, setSubtitleStyle] = useState('font-akkhayar');
+  const [subtitleBgEnabled, setSubtitleBgEnabled] = useState(true);
+  const [subtitleBgColor, setSubtitleBgColor] = useState('#000000');
+  const [subtitleBgOpacity, setSubtitleBgOpacity] = useState<number>(65);
   const [previewSubtitleText, setPreviewSubtitleText] = useState('သူမရဲ့ ဘဝမှာ မထင်မှတ်ထားတဲ့ အဖြစ်အပျက်တစ်ခု ဖြစ်လာခဲ့ပါတယ်');
 
   // 3. Channel Logo / Watermark Settings (Shared State)
@@ -350,6 +353,9 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
     setSubtitleWidth(68);
     setSubtitleHeight(14);
     setSubtitleStyle('font-akkhayar');
+    setSubtitleBgEnabled(true);
+    setSubtitleBgColor('#000000');
+    setSubtitleBgOpacity(65);
     toast.success('စာတန်းထိုး setting များကို မူလအတိုင်း ပြန်သတ်မှတ်လိုက်ပါသည်');
   };
 
@@ -837,6 +843,8 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
           subtitleWidth,
           subtitleHeight,
           subtitleStyle,
+          subtitleBgColor: enableSubtitles && subtitleBgEnabled ? subtitleBgColor : 'none',
+          subtitleBgOpacity: subtitleBgEnabled ? subtitleBgOpacity : 0,
           watermarkText: watermarkText.trim(),
           logoFile: enableLogo ? logoFile : null,
           logoX,
@@ -1329,6 +1337,82 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                           </button>
                         ))}
                       </div>
+                    </div>
+
+                    {/* Subtitle Background Color Picker */}
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60 space-y-2.5 text-[11px]">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-700 dark:text-zinc-300">
+                          စာသားနောက်ခံ အရောင် (Background Color):
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSubtitleBgEnabled(!subtitleBgEnabled)}
+                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md transition-all ${subtitleBgEnabled
+                            ? 'bg-cyan-500 text-white shadow-sm'
+                            : 'bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300'
+                            }`}
+                        >
+                          {subtitleBgEnabled ? '✓ ON' : 'OFF'}
+                        </button>
+                      </div>
+
+                      {subtitleBgEnabled && (
+                        <div className="space-y-2.5 pt-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {[
+                              { hex: '#000000', label: 'Black' },
+                              { hex: '#1e1b4b', label: 'Deep Indigo' },
+                              { hex: '#7f1d1d', label: 'Crimson' },
+                              { hex: '#78350f', label: 'Amber Dark' },
+                              { hex: '#064e3b', label: 'Emerald' },
+                              { hex: '#ffffff', label: 'White' },
+                            ].map((c) => (
+                              <button
+                                key={c.hex}
+                                type="button"
+                                onClick={() => setSubtitleBgColor(c.hex)}
+                                title={c.label}
+                                style={{ backgroundColor: c.hex }}
+                                className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${subtitleBgColor.toLowerCase() === c.hex
+                                  ? 'border-cyan-400 ring-2 ring-cyan-400/40 scale-110'
+                                  : 'border-slate-300 dark:border-zinc-600'
+                                  }`}
+                              />
+                            ))}
+
+                            <label
+                              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer hover:border-cyan-500 transition-colors"
+                              title="စိတ်ကြိုက်အရောင် ရွေးရန်"
+                            >
+                              <input
+                                type="color"
+                                value={subtitleBgColor}
+                                onChange={(e) => setSubtitleBgColor(e.target.value)}
+                                className="w-5 h-5 rounded cursor-pointer border-0 p-0 bg-transparent"
+                              />
+                              <span className="font-mono text-[10px] text-slate-600 dark:text-zinc-300 uppercase">
+                                {subtitleBgColor}
+                              </span>
+                            </label>
+                          </div>
+
+                          <div>
+                            <div className="flex justify-between font-bold text-slate-600 dark:text-zinc-400 mb-1">
+                              <span>နောက်ခံ အလင်းပိတ်နှုန်း (Opacity):</span>
+                              <span className="text-cyan-500 font-mono font-bold">{subtitleBgOpacity}%</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={15}
+                              max={100}
+                              value={subtitleBgOpacity}
+                              onChange={(e) => setSubtitleBgOpacity(Number(e.target.value))}
+                              className="w-full accent-cyan-500 cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* 4 Interactive Position & Size Sliders */}
@@ -2104,7 +2188,25 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                           }}
                           className="pointer-events-none text-center text-[clamp(11px,1.9vw,17px)] font-black leading-snug text-white drop-shadow-[0_2px_4px_rgba(0,0,0,1)] max-w-full truncate px-1 tracking-wide"
                         >
-                          {previewSubtitleText}
+                          <span
+                            style={
+                              subtitleBgEnabled
+                                ? {
+                                    backgroundColor: (() => {
+                                      const clean = subtitleBgColor.replace('#', '');
+                                      const r = parseInt(clean.slice(0, 2), 16) || 0;
+                                      const g = parseInt(clean.slice(2, 4), 16) || 0;
+                                      const b = parseInt(clean.slice(4, 6), 16) || 0;
+                                      return `rgba(${r}, ${g}, ${b}, ${subtitleBgOpacity / 100})`;
+                                    })(),
+                                    padding: '2px 8px',
+                                    borderRadius: '6px',
+                                  }
+                                : undefined
+                            }
+                          >
+                            {previewSubtitleText}
+                          </span>
                         </p>
 
                         {/* Handles visible ONLY when Text tab is active and not playing */}

@@ -35,7 +35,7 @@ export const getBaseUrl = (): string => {
 
   // If in browser over HTTPS, default to Cloudflare HTTPS tunnel to prevent Mixed Content block and bypass Vercel 4.5MB limit
   if (typeof window !== 'undefined' && window.location.protocol === 'https:') {
-    return 'https://aaron-blanket-purpose-earlier.trycloudflare.com';
+    return 'https://particles-nutten-continuously-creative.trycloudflare.com';
   }
 
   return 'http://16.170.108.153:8080';
@@ -113,9 +113,9 @@ export async function checkOneClickHealth(): Promise<OneClickHealthResponse> {
   const urlsToTry: string[] = [];
   const primary = getBaseUrl();
   if (primary) urlsToTry.push(`${primary}/api/oneclick/health`);
-  urlsToTry.push('https://aaron-blanket-purpose-earlier.trycloudflare.com/api/oneclick/health');
   urlsToTry.push('/api/oneclick/health');
   urlsToTry.push('/worker/api/oneclick/health');
+  urlsToTry.push('https://particles-nutten-continuously-creative.trycloudflare.com/api/oneclick/health');
   if (primary !== 'http://16.170.108.153:8080') {
     urlsToTry.push('http://16.170.108.153:8080/api/oneclick/health');
   }
@@ -218,6 +218,8 @@ export interface OneClickJobOptions {
   subtitleWidth?: number;
   subtitleHeight?: number;
   subtitleStyle?: string;
+  subtitleBgColor?: string;
+  subtitleBgOpacity?: number;
   watermarkText?: string;
   logoFile?: File | null;
   logoX?: number;
@@ -260,12 +262,24 @@ export async function fetchOneClickUrlVideo(url: string): Promise<{
   preview_url: string;
 }> {
   const cleanUrl = extractCleanUrl(url);
-  const form = new FormData();
-  form.append('url', cleanUrl);
-  const res = await fetch(`${getBaseUrl()}/api/oneclick/fetch-video`, {
-    method: 'POST',
-    body: form,
-  });
+  const sendFetch = async (base: string) => {
+    const form = new FormData();
+    form.append('url', cleanUrl);
+    return fetch(`${base}/api/oneclick/fetch-video`, {
+      method: 'POST',
+      body: form,
+    });
+  };
+
+  let res: Response;
+  try {
+    res = await sendFetch(getBaseUrl());
+  } catch {
+    // Stale or rotated tunnel URL: refresh live tunnel from health endpoint and retry once
+    await checkOneClickHealth().catch(() => null);
+    res = await sendFetch(getBaseUrl());
+  }
+
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: 'Failed to download video from URL' }));
     throw new Error(err.detail || 'Failed to download video from URL');
@@ -326,6 +340,12 @@ export async function startOneClickJob(
   if (options.subtitleHeight !== undefined) formData.append('subtitle_height', String(options.subtitleHeight));
   if (options.subtitleStyle) {
     formData.append('subtitle_style', options.subtitleStyle);
+  }
+  if (options.subtitleBgColor !== undefined) {
+    formData.append('subtitle_bg_color', options.subtitleBgColor);
+  }
+  if (options.subtitleBgOpacity !== undefined) {
+    formData.append('subtitle_bg_opacity', String(options.subtitleBgOpacity));
   }
   if (options.voiceSample) {
     formData.append('voice_sample', options.voiceSample);
