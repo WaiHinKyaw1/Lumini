@@ -37,7 +37,7 @@ export const getActiveVoxCPMUrl = (): string => {
     const saved = localStorage.getItem('LUMINI_VOXCPM_URL');
     if (saved && saved.trim()) return saved.trim().replace(/\/$/, '');
   }
-  return (import.meta.env.VITE_VOXCPM_URL || import.meta.env.VITE_MEDIA_WORKER_URL || '').replace(/\/$/, '');
+  return (import.meta.env.VITE_VOXCPM_URL || import.meta.env.VITE_MEDIA_WORKER_URL || 'https://actinally-whorled-rikki.ngrok-free.dev').replace(/\/$/, '');
 };
 
 export const setCustomVoxCPMUrl = (url: string) => {
@@ -58,7 +58,7 @@ export const clearSavedVoxCPMUrl = (): void => {
 
 export const resetVoxCPMUrlToEnv = (): string => {
   clearSavedVoxCPMUrl();
-  return (import.meta.env.VITE_VOXCPM_URL || import.meta.env.VITE_MEDIA_WORKER_URL || '').replace(/\/$/, '');
+  return (import.meta.env.VITE_VOXCPM_URL || import.meta.env.VITE_MEDIA_WORKER_URL || 'https://actinally-whorled-rikki.ngrok-free.dev').replace(/\/$/, '');
 };
 
 const voxcpmBaseUrl = () => getActiveVoxCPMUrl();
