@@ -1,3 +1,5 @@
+import { getActiveVoxCPMUrl } from './voiceCloneApi';
+
 /**
  * OneClick Recap EN→MM — Frontend API Client
  * =============================================
@@ -233,6 +235,7 @@ export interface OneClickJobOptions {
   voiceId?: string;
   elevenlabsApiKey?: string;
   geminiApiKey?: string;
+  voxcpmUrl?: string;
   enableIntroHook?: boolean;
   introHookText?: string;
   sourceLang?: 'auto' | 'zh' | 'en';
@@ -358,6 +361,10 @@ export async function startOneClickJob(
   }
   if (options.elevenlabsApiKey) {
     formData.append('elevenlabs_api_key', options.elevenlabsApiKey.trim());
+  }
+  const effectiveVoxcpmUrl = (options.voxcpmUrl || (options.voiceSample ? getActiveVoxCPMUrl() : '')).trim();
+  if (effectiveVoxcpmUrl) {
+    formData.append('voxcpm_url', effectiveVoxcpmUrl);
   }
   const effectiveGeminiKey = (
     options.geminiApiKey ||

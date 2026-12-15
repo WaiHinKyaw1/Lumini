@@ -14,6 +14,7 @@ import {
   type OneClickHealthResponse,
   type OneClickTranscript,
 } from '../services/oneclickApi';
+import { getActiveVoxCPMUrl } from '../services/voiceCloneApi';
 import {
   Upload,
   Video,
@@ -65,6 +66,9 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
   const [dubbingMode, setDubbingMode] = useState<DubbingMode>('drama_dialogue');
   const [mobileTab, setMobileTab] = useState<'preview' | 'mode' | 'sliders'>('preview');
   const [selectedVoice, setSelectedVoice] = useState('my-MM-KingBurma');
+  const [voiceMode, setVoiceMode] = useState<'preset' | 'custom-sample'>('preset');
+  const [voiceSampleFile, setVoiceSampleFile] = useState<File | null>(null);
+  const voiceSampleInputRef = useRef<HTMLInputElement>(null);
   const [selectedSpeed, setSelectedSpeed] = useState('+0%');
   const [bgmVolume, setBgmVolume] = useState(18);
 
@@ -218,6 +222,10 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
       toast.error('Please upload a video or enter a link');
       return;
     }
+    if (voiceMode === 'custom-sample' && !voiceSampleFile) {
+      toast.error('Voice Clone အတွက် Sample အသံဖိုင် တင်ပေးပါ (သို့) Preset အသံ ရွေးပါ');
+      return;
+    }
     if (!onSpendCredits(20)) return;
 
     setIsStarting(true);
@@ -251,6 +259,8 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
           bgmVolume: Number((bgmVolume / 100).toFixed(2)),
           sourceLang: 'zh',
           dubbingMode,
+          voiceSample: voiceMode === 'custom-sample' ? voiceSampleFile : null,
+          voxcpmUrl: voiceMode === 'custom-sample' ? getActiveVoxCPMUrl() : undefined,
         },
         (pct) => setUploadProgress(pct)
       );
@@ -584,26 +594,80 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
           }`}>
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-700 dark:text-zinc-300">Voice Character</span>
-              <span className="text-xs text-amber-500 font-mono font-bold">{selectedVoice}</span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-1.5">
-              {VOICES.map((v) => (
+              <div className="flex items-center gap-1 bg-slate-100 dark:bg-zinc-800 p-0.5 rounded-lg text-[10px] font-bold">
                 <button
-                  key={v.id}
                   type="button"
-                  onClick={() => setSelectedVoice(v.id)}
-                  className={`px-3 py-2 rounded-lg border text-left flex items-center justify-between transition-all ${
-                    selectedVoice === v.id
-                      ? 'border-amber-500 bg-amber-500/10 text-white font-bold'
-                      : 'border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                  onClick={() => setVoiceMode('preset')}
+                  className={`px-2 py-0.5 rounded-md transition-all ${
+                    voiceMode === 'preset' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'
                   }`}
                 >
-                  <span className="text-xs text-slate-900 dark:text-white">{v.name}</span>
-                  <span className="text-[10px] text-zinc-400">{v.tag}</span>
+                  Preset အသံ
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setVoiceMode('custom-sample')}
+                  className={`px-2 py-0.5 rounded-md transition-all ${
+                    voiceMode === 'custom-sample' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'
+                  }`}
+                >
+                  Voice Clone
+                </button>
+              </div>
             </div>
+
+            {voiceMode === 'preset' ? (
+              <div className="grid grid-cols-1 gap-1.5">
+                {VOICES.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => setSelectedVoice(v.id)}
+                    className={`px-3 py-2 rounded-lg border text-left flex items-center justify-between transition-all ${
+                      selectedVoice === v.id
+                        ? 'border-amber-500 bg-amber-500/10 text-white font-bold'
+                        : 'border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                    }`}
+                  >
+                    <span className="text-xs text-slate-900 dark:text-white">{v.name}</span>
+                    <span className="text-[10px] text-zinc-400">{v.tag}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-2 p-2.5 rounded-xl bg-purple-500/5 border border-purple-500/20">
+                {voiceSampleFile ? (
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate font-semibold text-purple-300">🎵 {voiceSampleFile.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => setVoiceSampleFile(null)}
+                      className="text-rose-400 font-bold hover:underline shrink-0"
+                    >
+                      ဖျက်မည်
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    onClick={() => voiceSampleInputRef.current?.click()}
+                    className="border border-dashed border-purple-400/50 rounded-lg p-3 text-center cursor-pointer hover:bg-purple-500/10 transition-all"
+                  >
+                    <p className="text-xs font-bold text-purple-300">🎧 Voice Sample (MP3 / WAV) ထည့်ရန် နှိပ်ပါ</p>
+                    <p className="text-[10px] text-zinc-400 mt-0.5">Colab VoxCPM2 GPU (သို့) Cloud Voice Clone ဖြင့် ထုတ်ပေးပါမည်</p>
+                  </div>
+                )}
+                <input
+                  ref={voiceSampleInputRef}
+                  type="file"
+                  accept="audio/*,.mp3,.wav,.m4a,.ogg"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) setVoiceSampleFile(f);
+                  }}
+                  className="hidden"
+                />
+              </div>
+            )}
 
             {/* Speed */}
             <div className="pt-2 border-t border-zinc-800 flex items-center justify-between text-xs">

@@ -1165,6 +1165,156 @@ def synthesize_acoustic_cloned_voice(
     return results
 
 
+def synthesize_voxcpm_tts(
+    translated_chunks: list[dict],
+    job_dir: Path,
+    job_id: str,
+    voice_sample_path: Path,
+    voxcpm_url: str,
+    speed: str = "+0%",
+) -> list[dict]:
+    """Zero-shot Burmese Voice Cloning via Colab / Modal VoxCPM2 GPU server."""
+    base_url = (voxcpm_url or "").strip().rstrip("/")
+    if not base_url:
+        return []
+
+    import urllib.request
+    import mimetypes
+
+    headers_base = {
+        "ngrok-skip-browser-warning": "true",
+        "bypass-tunnel-reminder": "true",
+        "User-Agent": "Lumini-EC2-Worker/1.0",
+    }
+
+    # 1. Quick health check (4s) — if Colab is closed, immediately fallback
+    try:
+        req = urllib.request.Request(f"{base_url}/api/voxcpm/status", headers=headers_base)
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            status_data = json.loads(resp.read().decode("utf-8"))
+            if not (status_data.get("online") or status_data.get("ok")):
+                return []
+    except Exception as e:
+        print(f"[VoxCPM] Server not reachable ({e}); falling back...")
+        return []
+
+    update_job(job_id, step="voice_synthesis", progress=56,
+               message="Connecting to VoxCPM2 GPU for 48kHz Zero-Shot Voice Cloning...")
+
+    # Helper to encode multipart/form-data cleanly with stdlib
+    def build_multipart(fields: dict[str, str], files: Optional[dict[str, tuple[str, bytes, str]]] = None) -> tuple[bytes, str]:
+        boundary = f"----LuminiBoundary{uuid.uuid4().hex}"
+        body = bytearray()
+        for k, v in fields.items():
+            body.extend(f"--{boundary}\r\n".encode())
+            body.extend(f'Content-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode("utf-8"))
+        if files:
+            for k, (fname, fbytes, ctype) in files.items():
+                body.extend(f"--{boundary}\r\n".encode())
+                body.extend(
+                    f'Content-Disposition: form-data; name="{k}"; filename="{fname}"\r\n'
+                    f"Content-Type: {ctype}\r\n\r\n".encode("utf-8")
+                )
+                body.extend(fbytes)
+                body.extend(b"\r\n")
+        body.extend(f"--{boundary}--\r\n".encode())
+        return bytes(body), f"multipart/form-data; boundary={boundary}"
+
+    # 2. Register reference voice sample on VoxCPM2 server
+    try:
+        sample_bytes = voice_sample_path.read_bytes()
+        ctype = mimetypes.guess_type(voice_sample_path.name)[0] or "audio/mpeg"
+        mp_body, mp_ctype = build_multipart(
+            {"name": f"lumini_{job_id}", "instruction": "Natural Burmese storytelling narration"},
+            {"file": (voice_sample_path.name, sample_bytes, ctype)},
+        )
+        req_clone = urllib.request.Request(
+            f"{base_url}/api/voxcpm/clone",
+            data=mp_body,
+            headers={**headers_base, "Content-Type": mp_ctype},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_clone, timeout=30) as resp:
+            clone_res = json.loads(resp.read().decode("utf-8"))
+        voxcpm_voice_id = clone_res.get("voiceId")
+        if not voxcpm_voice_id:
+            return []
+    except Exception as e:
+        print(f"[VoxCPM] Voice registration failed ({e}); falling back...")
+        return []
+
+    # Parse speed (+25% -> 1.25)
+    speed_float = 1.0
+    try:
+        sp_str = str(speed or "+0%").strip().replace("%", "")
+        speed_float = max(0.7, min(1.6, 1.0 + float(sp_str) / 100.0))
+    except Exception:
+        speed_float = 1.0
+
+    tts_dir = job_dir / "tts_audio"
+    tts_dir.mkdir(parents=True, exist_ok=True)
+    ffmpeg = find_ffmpeg()
+
+    results = []
+    total = len(translated_chunks)
+    for i, chunk in enumerate(translated_chunks):
+        clean = str(chunk.get("narration", "")).strip()
+        if not clean:
+            continue
+
+        pct = 58 + int((i / max(1, total)) * 20)
+        update_job(job_id, progress=pct, message=f"VoxCPM2 Voice Cloning {i+1}/{total}...")
+
+        stem = f"seg_{i+1:04d}"
+        raw_wav = tts_dir / f"{stem}_raw.wav"
+        wav_path = tts_dir / f"{stem}.wav"
+
+        success = False
+        for attempt in range(2):
+            try:
+                mp_body, mp_ctype = build_multipart({
+                    "voice_id": voxcpm_voice_id,
+                    "text": clean,
+                    "speed": f"{speed_float:.2f}",
+                })
+                req_syn = urllib.request.Request(
+                    f"{base_url}/api/voxcpm/synthesize",
+                    data=mp_body,
+                    headers={**headers_base, "Content-Type": mp_ctype},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_syn, timeout=90) as resp:
+                    wav_bytes = resp.read()
+                if len(wav_bytes) > 512:
+                    raw_wav.write_bytes(wav_bytes)
+                    conv = subprocess.run(
+                        [ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+                         "-i", str(raw_wav), "-ac", "1", "-ar", "24000",
+                         "-c:a", "pcm_s16le", str(wav_path)],
+                        capture_output=True, text=True,
+                    )
+                    if conv.returncode == 0 and wav_path.is_file():
+                        raw_wav.unlink(missing_ok=True)
+                        success = True
+                        break
+            except Exception as e:
+                print(f"[VoxCPM] Clip {i+1} attempt {attempt+1} error: {e}")
+                time.sleep(1.0)
+
+        if success:
+            dur = probe_duration(wav_path)
+            results.append({
+                **chunk,
+                "tts_audio": str(wav_path),
+                "tts_duration": round(dur, 3),
+            })
+
+    if not results:
+        return []
+    update_job(job_id, progress=78, message=f"VoxCPM2 Voice Cloning complete — {len(results)} clips")
+    return results
+
+
 def clone_voice_sample(voice_sample_path: Path, api_key: str) -> Optional[str]:
     """Clone a custom voice sample with ElevenLabs to get a reusable voice_id."""
     if not api_key:
@@ -2541,6 +2691,7 @@ def run_oneclick_pipeline(
     voice_id: Optional[str] = None,
     elevenlabs_api_key: Optional[str] = None,
     gemini_api_key: Optional[str] = None,
+    voxcpm_url: Optional[str] = None,
     enable_intro_hook: bool = True,
     intro_hook_text: Optional[str] = None,
     source_lang: str = "auto",
@@ -2621,12 +2772,19 @@ def run_oneclick_pipeline(
         )
         hook_title = ""
 
-        # Step 5: Voice synthesis (Smart Acoustic Cloned Voice, ElevenLabs, or Natural Edge TTS)
+        # Step 5: Voice synthesis (VoxCPM2 GPU Clone -> ElevenLabs -> Smart Acoustic Clone -> Natural Edge TTS)
         tts_results = []
         if voice_sample_path and voice_sample_path.is_file():
-            # 1. Try ElevenLabs if user or server provided an API key
+            # 0. Try Colab / Modal VoxCPM2 GPU first if configured & online (48kHz true zero-shot cloning)
+            effective_voxcpm = (voxcpm_url or os.environ.get("VOXCPM_URL", "")).strip()
+            if effective_voxcpm and voice_sample_path.parent != VOICE_PRESET_DIR:
+                tts_results = synthesize_voxcpm_tts(
+                    translated, job_dir, job_id, voice_sample_path, effective_voxcpm, speed=speed or "+0%"
+                )
+
+            # 1. Try ElevenLabs if VoxCPM2 offline/unused and API key available
             el_key = (elevenlabs_api_key or ELEVENLABS_API_KEY or os.environ.get("ELEVENLABS_API_KEY", "")).strip()
-            if el_key:
+            if not tts_results and el_key:
                 update_job(job_id, step="voice_synthesis", progress=56, message="Cloning voice sample with ElevenLabs...")
                 cloned_id = None
                 # Reuse the server-side preset clone instead of creating a new ElevenLabs voice per job.
@@ -2836,6 +2994,7 @@ async def start_job(
     voice_id: Optional[str] = Form(default=None),
     elevenlabs_api_key: Optional[str] = Form(default=None),
     gemini_api_key: Optional[str] = Form(default=None),
+    voxcpm_url: Optional[str] = Form(default=None),
     enable_intro_hook: bool = Form(False),
     intro_hook_text: Optional[str] = Form(default=None),
     source_lang: str = Form("auto"),
@@ -2982,6 +3141,7 @@ async def start_job(
         voice_id=voice_id,
         elevenlabs_api_key=elevenlabs_api_key,
         gemini_api_key=gemini_api_key,
+        voxcpm_url=voxcpm_url,
         enable_intro_hook=enable_intro_hook,
         intro_hook_text=intro_hook_text,
         source_lang=source_lang,

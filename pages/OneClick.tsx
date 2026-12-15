@@ -856,6 +856,7 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
           voiceSample: voiceMode === 'custom-sample' ? voiceSampleFile : null,
           voiceSamplePreset: selectedVoice === 'preset-kingburma-reference' ? 'kingburma-reference' : undefined,
           elevenlabsApiKey: voiceMode === 'custom-sample' ? elevenApiKey.trim() : undefined,
+          voxcpmUrl: voiceMode === 'custom-sample' ? (localStorage.getItem('LUMINI_VOXCPM_URL') || import.meta.env.VITE_VOXCPM_URL || 'https://actinally-whorled-rikki.ngrok-free.dev') : undefined,
           geminiApiKey: geminiApiKey.trim() || undefined,
           enableIntroHook: false,
         },
