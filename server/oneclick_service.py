@@ -1969,7 +1969,7 @@ def generate_burmese_srt(subtitles_timing: list[dict], output_srt: Path) -> Path
             end_t = start_t + 1.8
 
         cues = format_burmese_dialogue_cues(text, start_t, end_t, 50, 700, is_portrait=True)
-        for cue_s, cue_e, c_text in cues:
+        for cue_s, cue_e, c_text, *_ in cues:
             clean = re.sub(r'\{[^\}]*\}', '', c_text)
             clean = clean.replace('\\N', '\n').replace('\\n', '\n')
             clean = clean.strip()
