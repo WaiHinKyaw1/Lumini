@@ -368,10 +368,10 @@ def translate_with_gemini(
     try:
         from google import genai
         from google.genai import types
-        # Allow up to 120s per batch so transient Gemini latency never hits client timeout prematurely.
+        # Fail over quickly (30s) so high-demand models don't hang the batch.
         client = genai.Client(
             api_key=api_key,
-            http_options=types.HttpOptions(timeout=120000),
+            http_options=types.HttpOptions(timeout=30000),
         )
     except ImportError:
         raise RuntimeError("google-genai not installed. Run: pip install google-genai")
@@ -462,15 +462,20 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
         update_job(job_id, progress=progress_pct,
                    message=f"Translating segments {batch_start + 1}-{batch_end} of {len(chunks)}...")
 
-        configured_model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
+        configured_model = os.environ.get("GEMINI_MODEL", "").strip()
         candidate_models = []
-        for model_name in [
-            configured_model,
-            "gemini-3.8-flash",
+        base_models = [
             "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+            "gemini-flash-lite-latest",
+            "gemini-3.8-flash",
+            "gemini-3.7-flash",
             "gemini-3.5-flash",
             "gemini-flash-latest",
-        ]:
+        ]
+        if configured_model and configured_model != "gemini-3.8-flash":
+            base_models.insert(0, configured_model)
+        for model_name in base_models:
             if model_name and model_name not in candidate_models:
                 candidate_models.append(model_name)
 
@@ -488,8 +493,9 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
                         }
                     )
                 except Exception as cfg_err:
-                    # Fallback if a model variant does not support thinking_config
-                    if "thinking" in str(cfg_err).lower():
+                    # Fallback if a model variant rejects thinking_config
+                    err_low = str(cfg_err).lower()
+                    if any(w in err_low for w in ["thinking", "400", "invalid_argument", "unknown field"]):
                         response = client.models.generate_content(
                             model=chosen_model,
                             contents=prompt,
@@ -649,10 +655,11 @@ def generate_thumbnail_kit(full_story_text: str, gemini_api_key: Optional[str] =
     )
 
     for model in [
-        os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-flash-lite-latest",
         "gemini-3.8-flash",
         "gemini-3.5-flash",
-        "gemini-flash-latest",
     ]:
         try:
             resp = client.models.generate_content(
