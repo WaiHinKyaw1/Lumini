@@ -8,8 +8,6 @@ import {
   getOneClickJobStatus,
   getOneClickDownloadUrl,
   getOneClickStreamUrl,
-  getOneClickSrtDownloadUrl,
-  getOneClickThumbnailUrl,
   getOneClickTranscript,
   fetchOneClickUrlVideo,
   getOneClickVoiceSampleUrl,
@@ -51,7 +49,6 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
-import { generateImage } from '../services/geminiService';
 import toast from 'react-hot-toast';
 
 interface OneClickProps {
@@ -180,8 +177,6 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
   const [urlVideoMeta, setUrlVideoMeta] = useState<{ duration?: number; width?: number; height?: number } | null>(null);
   const [copiedHook, setCopiedHook] = useState(false);
   const [copiedThumbPrompt, setCopiedThumbPrompt] = useState(false);
-  const [aiThumbUrl, setAiThumbUrl] = useState<string | null>(null);
-  const [isGeneratingAiThumb, setIsGeneratingAiThumb] = useState(false);
 
   // Video Preview State (Throttled for zero playback lag)
   const [previewCurrentTime, setPreviewCurrentTime] = useState(0);
@@ -1030,29 +1025,20 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                 <RotateCcw className="w-3.5 h-3.5" /> အသစ်ပြန်လုပ်မည်
               </button>
               {jobId && (
-                <>
-                  <a
-                    href={getOneClickDownloadUrl(jobId)}
-                    download
-                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-500/20 flex items-center gap-1.5 transition-all"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Video (.mp4)
-                  </a>
-                  <a
-                    href={getOneClickSrtDownloadUrl(jobId)}
-                    download
-                    className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md shadow-indigo-500/20 flex items-center gap-1.5 transition-all"
-                  >
-                    <FileText className="w-3.5 h-3.5" /> စာတန်းထိုး (.srt)
-                  </a>
-                </>
+                <a
+                  href={getOneClickDownloadUrl(jobId)}
+                  download
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-500/20 flex items-center gap-1.5 transition-all"
+                >
+                  <Download className="w-3.5 h-3.5" /> Video (.mp4)
+                </a>
               )}
             </div>
           </div>
 
-          {/* Result Player & Script Viewer */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="rounded-2xl overflow-hidden bg-black aspect-video border border-zinc-800 shadow-inner flex items-center justify-center">
+          {/* Result Video Player & Thumbnail Hook/Prompt Kit */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-6 rounded-2xl overflow-hidden bg-black aspect-video border border-zinc-800 shadow-inner flex items-center justify-center">
               {jobId ? (
                 <video
                   ref={videoPlayerRef}
@@ -1065,156 +1051,73 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
               ) : null}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/40 p-4 flex flex-col h-[320px]">
-              <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-zinc-800">
-                <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                  📝 Myanmar Script & Subtitles
-                </span>
-                {transcript && (
-                  <button
-                    onClick={handleCopyScript}
-                    className="text-[11px] font-semibold text-indigo-500 hover:underline px-2 py-0.5 rounded-md hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition-all"
-                  >
-                    {copiedScript ? '✓ Copied' : 'Copy All'}
-                  </button>
-                )}
-              </div>
-
-              <div className="overflow-y-auto space-y-2 pr-1 flex-1 text-xs">
-                {transcript ? (
-                  (transcript.myanmar_segments || transcript.english_segments || []).map((seg: { start?: number; end?: number; narration?: string; text?: string }, i: number) => (
-                    <div key={i} className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-100 dark:border-zinc-800/50">
-                      <span className="text-[10px] font-mono text-zinc-400">
-                        {seg.start ? `${seg.start.toFixed(1)}s` : ''} - {seg.end ? `${seg.end.toFixed(1)}s` : ''}
-                      </span>
-                      <p className="text-slate-800 dark:text-zinc-200 font-medium leading-relaxed mt-0.5">
-                        {seg.narration || seg.text}
-                      </p>
-                    </div>
-                  ))
-                ) : (
-                  <div className="py-12 text-center text-zinc-400 text-xs">Script loading...</div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Viral Thumbnail Cover, Short Hook & AI Image Prompt Kit */}
-          {jobId && (
-            <div className="rounded-2xl border border-amber-500/25 bg-white/70 dark:bg-zinc-900/60 p-4 sm:p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-zinc-800">
-                <div>
+            {jobId && (
+              <div className="lg:col-span-6 rounded-2xl border border-amber-500/25 bg-white/70 dark:bg-zinc-900/60 p-4 sm:p-5 space-y-3.5">
+                <div className="pb-2.5 border-b border-slate-100 dark:border-zinc-800">
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     <span>🎬</span>
-                    <span>Thumbnail, Short Hook &amp; Movie Prompt Kit</span>
+                    <span>Thumbnail Hook &amp; Movie Prompt</span>
                   </h3>
-                  <p className="text-[11px] text-slate-500 dark:text-zinc-400">
-                    ဗီဒီယိုဇာတ်လမ်းနှင့် ကိုက်ညီသော Hook စာသားအတိုနှင့် လှပသော Thumbnail ထုတ်ရန် Prompt ဖြစ်ပါသည်
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+                    Thumbnail ထုတ်ရန် ဇာတ်ကားနှင့်သက်ဆိုင်သော Short Hook နှင့် AI Prompt ဖြစ်ပါသည်
                   </p>
                 </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <a
-                    href={aiThumbUrl || getOneClickThumbnailUrl(jobId)}
-                    download={`thumbnail_${jobId.slice(0, 8)}.jpg`}
-                    className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition-all"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Download Cover (.jpg)
-                  </a>
-                  {jobStatus?.thumbnail_prompt && (
+
+                {/* Short Hook Text */}
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                      🔥 Hook စာသားအတို:
+                    </span>
                     <button
                       type="button"
-                      disabled={isGeneratingAiThumb}
-                      onClick={async () => {
-                        if (!jobStatus?.thumbnail_prompt) return;
-                        setIsGeneratingAiThumb(true);
-                        try {
-                          const imgUrl = await generateImage(
-                            jobStatus.thumbnail_prompt,
-                            selectedRatio === '9:16' ? '9:16' : '16:9'
-                          );
-                          setAiThumbUrl(imgUrl);
-                          toast.success('AI Thumbnail ပုံအသစ် ထုတ်လုပ်ပြီးပါပြီ!');
-                        } catch {
-                          toast.error('AI ပုံထုတ်၍ မရသေးပါ — အောက်ပါ Prompt ကို Copy ယူ၍ သုံးနိုင်ပါသည်');
-                        } finally {
-                          setIsGeneratingAiThumb(false);
-                        }
+                      onClick={() => {
+                        const txt = jobStatus?.hook_title || 'ဒီဇာတ်ကားထဲမှာ ဘာတွေဆက်ဖြစ်သွားမလဲ?';
+                        navigator.clipboard.writeText(txt);
+                        setCopiedHook(true);
+                        toast.success('Hook စာသား Copy ယူပြီးပါပြီ');
+                        setTimeout(() => setCopiedHook(false), 2000);
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 transition-all"
+                      className="text-[11px] font-bold text-amber-600 dark:text-amber-300 hover:underline flex items-center gap-1"
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>{isGeneratingAiThumb ? 'ပုံထုတ်နေသည်...' : 'AI ဖြင့် ပုံအသစ်ထုတ်မည်'}</span>
+                      {copiedHook ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      <span>{copiedHook ? 'Copied' : 'Copy Hook'}</span>
                     </button>
-                  )}
+                  </div>
+                  <p className="text-sm font-black text-slate-900 dark:text-white">
+                    {jobStatus?.hook_title || 'ဒီဇာတ်ကားထဲမှာ ဘာတွေဆက်ဖြစ်သွားမလဲ?'}
+                  </p>
+                </div>
+
+                {/* Movie-Related AI Thumbnail Prompt */}
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-zinc-800 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
+                      🎨 Thumbnail ထုတ်ရန် Prompt:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const p = jobStatus?.thumbnail_prompt || '';
+                        if (!p) return;
+                        navigator.clipboard.writeText(p);
+                        setCopiedThumbPrompt(true);
+                        toast.success('Thumbnail Prompt Copy ယူပြီးပါပြီ');
+                        setTimeout(() => setCopiedThumbPrompt(false), 2000);
+                      }}
+                      className="text-[11px] font-bold text-indigo-500 hover:underline flex items-center gap-1"
+                    >
+                      {copiedThumbPrompt ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                      <span>{copiedThumbPrompt ? 'Copied' : 'Copy Prompt'}</span>
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed font-mono select-all">
+                    {jobStatus?.thumbnail_prompt || 'Cinematic dramatic movie recap cover art matching this story, expressive close-up portrait, moody film lighting, 8k high detail, negative space for short hook text.'}
+                  </p>
                 </div>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-                <div className="md:col-span-4 rounded-xl overflow-hidden bg-black border border-slate-200 dark:border-zinc-800 aspect-video md:aspect-auto md:max-h-56 flex items-center justify-center">
-                  <img
-                    src={aiThumbUrl || getOneClickThumbnailUrl(jobId)}
-                    alt="Generated Video Thumbnail Cover"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-
-                <div className="md:col-span-8 space-y-3">
-                  {/* Short Hook Text */}
-                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
-                        🔥 Hook စာသားအတို (Thumbnail ခေါင်းစဉ်):
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const txt = jobStatus?.hook_title || 'ဒီဇာတ်ကားထဲမှာ ဘာတွေဆက်ဖြစ်သွားမလဲ?';
-                          navigator.clipboard.writeText(txt);
-                          setCopiedHook(true);
-                          toast.success('Hook စာသား Copy ယူပြီးပါပြီ');
-                          setTimeout(() => setCopiedHook(false), 2000);
-                        }}
-                        className="text-[11px] font-bold text-amber-600 dark:text-amber-300 hover:underline flex items-center gap-1"
-                      >
-                        {copiedHook ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                        <span>{copiedHook ? 'Copied' : 'Copy Hook'}</span>
-                      </button>
-                    </div>
-                    <p className="text-sm font-black text-slate-900 dark:text-white">
-                      {jobStatus?.hook_title || 'ဒီဇာတ်ကားထဲမှာ ဘာတွေဆက်ဖြစ်သွားမလဲ?'}
-                    </p>
-                  </div>
-
-                  {/* Movie-Related AI Thumbnail Prompt */}
-                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-zinc-800 space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">
-                        🎨 Thumbnail ထုတ်ရန် ဇာတ်ကားနှင့်သက်ဆိုင်သော Prompt:
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const p = jobStatus?.thumbnail_prompt || '';
-                          if (!p) return;
-                          navigator.clipboard.writeText(p);
-                          setCopiedThumbPrompt(true);
-                          toast.success('Thumbnail Prompt Copy ယူပြီးပါပြီ');
-                          setTimeout(() => setCopiedThumbPrompt(false), 2000);
-                        }}
-                        className="text-[11px] font-bold text-indigo-500 hover:underline flex items-center gap-1"
-                      >
-                        {copiedThumbPrompt ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                        <span>{copiedThumbPrompt ? 'Copied' : 'Copy Prompt'}</span>
-                      </button>
-                    </div>
-                    <p className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed font-mono select-all">
-                      {jobStatus?.thumbnail_prompt || 'Cinematic dramatic movie recap cover art matching this story, expressive close-up portrait, moody film lighting, 8k high detail, negative space for short hook text.'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 

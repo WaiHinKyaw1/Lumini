@@ -353,7 +353,7 @@ def translate_with_gemini(
     chunks: list[dict],
     job_dir: Path,
     job_id: str,
-    batch_size: int = 15,
+    batch_size: int = 8,
     dubbing_mode: str = "movie_recap",
     source_lang: str = "auto",
     gemini_api_key: Optional[str] = None,
@@ -368,16 +368,16 @@ def translate_with_gemini(
     try:
         from google import genai
         from google.genai import types
-        # Prevent a stalled Gemini socket from freezing the whole One Click job at 30%.
+        # Allow up to 120s per batch so transient Gemini latency never hits client timeout prematurely.
         client = genai.Client(
             api_key=api_key,
-            http_options=types.HttpOptions(timeout=60000),
+            http_options=types.HttpOptions(timeout=120000),
         )
     except ImportError:
         raise RuntimeError("google-genai not installed. Run: pip install google-genai")
 
-    # Build full story context for Gemini
-    full_text = "\n".join(f"[{i+1}] {c['text']}" for i, c in enumerate(chunks))
+    # Build concise story context for Gemini (capped to prevent huge prompts causing 504 DEADLINE_EXCEEDED)
+    full_text = "\n".join(f"[{i+1}] {c['text']}" for i, c in enumerate(chunks))[:2200]
 
     mode_str = str(dubbing_mode or "movie_recap").strip().lower()
 
@@ -467,8 +467,8 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
         for model_name in [
             configured_model,
             "gemini-3.8-flash",
-            "gemini-3.5-flash",
             "gemini-3.5-flash-lite",
+            "gemini-3.5-flash",
             "gemini-flash-latest",
         ]:
             if model_name and model_name not in candidate_models:
@@ -477,14 +477,29 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
         last_error = None
         for attempt, chosen_model in enumerate(candidate_models):
             try:
-                response = client.models.generate_content(
-                    model=chosen_model,
-                    contents=prompt,
-                    config={
-                        "system_instruction": system_prompt,
-                        "temperature": 0.3,
-                    }
-                )
+                try:
+                    response = client.models.generate_content(
+                        model=chosen_model,
+                        contents=prompt,
+                        config={
+                            "system_instruction": system_prompt,
+                            "temperature": 0.3,
+                            "thinking_config": {"thinking_budget": 0},
+                        }
+                    )
+                except Exception as cfg_err:
+                    # Fallback if a model variant does not support thinking_config
+                    if "thinking" in str(cfg_err).lower():
+                        response = client.models.generate_content(
+                            model=chosen_model,
+                            contents=prompt,
+                            config={
+                                "system_instruction": system_prompt,
+                                "temperature": 0.3,
+                            }
+                        )
+                    else:
+                        raise cfg_err
                 raw_text = response.text.strip()
 
                 # Extract JSON from response (may have ```json ... ```)
@@ -3046,11 +3061,6 @@ def run_oneclick_pipeline(
             bgm_volume=bgm_volume,
             hook_title=hook_title,
         )
-
-        # Generate Cover Thumbnail with Short Hook Title
-        thumb_out = job_dir / "thumbnail_cover.jpg"
-        if create_thumbnail_cover(output, thumb_out, hook_title=hook_title, subtitle_style=subtitle_style):
-            update_job(job_id, thumbnail_file="thumbnail_cover.jpg")
 
         update_job(job_id, status="completed", progress=100)
 

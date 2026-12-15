@@ -6,8 +6,6 @@ import {
   getOneClickJobStatus,
   getOneClickDownloadUrl,
   getOneClickStreamUrl,
-  getOneClickSrtDownloadUrl,
-  getOneClickThumbnailUrl,
   getOneClickTranscript,
   fetchOneClickUrlVideo,
   extractCleanUrl,
@@ -901,32 +899,6 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                 >
                   <Download className="w-3.5 h-3.5" />
                   Download Video
-                </a>
-                <a
-                  href={getOneClickSrtDownloadUrl(jobId)}
-                  download={`subs_${jobId}.srt`}
-                  className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5"
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  SRT
-                </a>
-                {transcript?.myanmar_segments && (
-                  <button
-                    type="button"
-                    onClick={copyScript}
-                    className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5"
-                  >
-                    {isCopiedScript ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{isCopiedScript ? 'Copied' : 'Script'}</span>
-                  </button>
-                )}
-                <a
-                  href={getOneClickThumbnailUrl(jobId)}
-                  download={`thumb_${jobId}.jpg`}
-                  className="px-3 py-2 bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Cover
                 </a>
               </div>
 
