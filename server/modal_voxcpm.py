@@ -179,6 +179,8 @@ def status():
     return {
         "online": True,
         "ok": True,
+        "cuda": True,
+        "device": "T4 GPU (Modal Serverless)",
         "engine": "VoxCPM2 (OpenBMB 48kHz) — Modal Serverless GPU",
         "mode": "serverless",
         "auto_scale": True,
