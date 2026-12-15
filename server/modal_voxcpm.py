@@ -50,9 +50,8 @@ voice_volume = modal.Volume.from_name("lumini-voice-samples", create_if_missing=
 @app.cls(
     gpu="T4",                    # T4 GPU (~$0.000164/sec) — cheapest that works
     # gpu="A10G",               # Uncomment for faster inference
-    container_idle_timeout=60,  # 60s idle = auto shutdown (ကြာလွန်းရင် ဈေးကုန်)
+    scaledown_window=60,         # 60s idle = auto shutdown (ကြာလွန်းရင် ဈေးကုန်)
     volumes={"/voice_samples": voice_volume},
-    secrets=[modal.Secret.from_name("lumini-secrets", required=False)],
 )
 class VoxCPMEngine:
 
@@ -158,82 +157,77 @@ class VoxCPMEngine:
 
 
 # ── FastAPI Web Endpoint (Vercel ကနေ call မယ့် URL) ──────────────
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
-from fastapi.responses import Response
-from fastapi.middleware.cors import CORSMiddleware
-
-web_app = FastAPI(title="Lumini VoxCPM2 Serverless", version="2.0.0")
-web_app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
-@web_app.get("/")
-@web_app.get("/health")
-@web_app.get("/api/voxcpm/status")
-def status():
-    return {
-        "online": True,
-        "ok": True,
-        "cuda": True,
-        "device": "T4 GPU (Modal Serverless)",
-        "engine": "VoxCPM2 (OpenBMB 48kHz) — Modal Serverless GPU",
-        "mode": "serverless",
-        "auto_scale": True,
-        "sample_rate": 48000,
-        "supports_zero_shot": True,
-        "supports_style_prompting": True,
-    }
-
-
-@web_app.post("/api/voxcpm/clone")
-async def register_voice_endpoint(
-    name: str = Form(...),
-    instruction: Optional[str] = Form("Energetic narration style"),
-    transcript: Optional[str] = Form(None),
-    file: UploadFile = File(...),
-):
-    voice_id = str(uuid.uuid4())
-    ext = Path(file.filename or "sample.wav").suffix.lower() or ".wav"
-    audio_bytes = await file.read()
-
-    engine = VoxCPMEngine()
-    engine.register_voice.remote(audio_bytes, voice_id, ext)
-
-    return {
-        "voiceId": voice_id,
-        "name": name,
-        "instruction": instruction,
-        "message": "Voice registered for 48kHz Zero-Shot cloning.",
-    }
-
-
-@web_app.post("/api/voxcpm/synthesize")
-async def synthesize_endpoint(
-    voice_id: Optional[str] = Form(None),
-    text: str = Form(...),
-    instruction: Optional[str] = Form(None),
-    speed: float = Form(1.0),
-):
-    if not text.strip():
-        raise HTTPException(status_code=400, detail="Text cannot be empty")
-
-    engine = VoxCPMEngine()
-    try:
-        wav_bytes = engine.synthesize.remote(text, voice_id)
-        return Response(content=wav_bytes, media_type="audio/wav")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-# ── Mount FastAPI app onto Modal ──────────────────────────────────
 @app.function()
 @modal.asgi_app()
 def fastapi_app():
+    from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+    from fastapi.responses import Response
+    from fastapi.middleware.cors import CORSMiddleware
+
+    web_app = FastAPI(title="Lumini VoxCPM2 Serverless", version="2.0.0")
+    web_app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @web_app.get("/")
+    @web_app.get("/health")
+    @web_app.get("/api/voxcpm/status")
+    def status():
+        return {
+            "online": True,
+            "ok": True,
+            "cuda": True,
+            "device": "T4 GPU (Modal Serverless)",
+            "engine": "VoxCPM2 (OpenBMB 48kHz) — Modal Serverless GPU",
+            "mode": "serverless",
+            "auto_scale": True,
+            "sample_rate": 48000,
+            "supports_zero_shot": True,
+            "supports_style_prompting": True,
+        }
+
+    @web_app.post("/api/voxcpm/clone")
+    async def register_voice_endpoint(
+        name: str = Form(...),
+        instruction: Optional[str] = Form("Energetic narration style"),
+        transcript: Optional[str] = Form(None),
+        file: UploadFile = File(...),
+    ):
+        voice_id = str(uuid.uuid4())
+        ext = Path(file.filename or "sample.wav").suffix.lower() or ".wav"
+        audio_bytes = await file.read()
+
+        engine = VoxCPMEngine()
+        engine.register_voice.remote(audio_bytes, voice_id, ext)
+
+        return {
+            "voiceId": voice_id,
+            "name": name,
+            "instruction": instruction,
+            "message": "Voice registered for 48kHz Zero-Shot cloning.",
+        }
+
+    @web_app.post("/api/voxcpm/synthesize")
+    async def synthesize_endpoint(
+        voice_id: Optional[str] = Form(None),
+        text: str = Form(...),
+        instruction: Optional[str] = Form(None),
+        speed: float = Form(1.0),
+    ):
+        if not text.strip():
+            raise HTTPException(status_code=400, detail="Text cannot be empty")
+
+        engine = VoxCPMEngine()
+        try:
+            wav_bytes = engine.synthesize.remote(text, voice_id)
+            return Response(content=wav_bytes, media_type="audio/wav")
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
+
     return web_app
 
 
