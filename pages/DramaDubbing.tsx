@@ -7,6 +7,7 @@ import {
   getOneClickDownloadUrl,
   getOneClickStreamUrl,
   getOneClickSrtDownloadUrl,
+  getOneClickThumbnailUrl,
   getOneClickTranscript,
   fetchOneClickUrlVideo,
   extractCleanUrl,
@@ -919,7 +920,57 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                     <span>{isCopiedScript ? 'Copied' : 'Script'}</span>
                   </button>
                 )}
+                <a
+                  href={getOneClickThumbnailUrl(jobId)}
+                  download={`thumb_${jobId}.jpg`}
+                  className="px-3 py-2 bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs rounded-lg flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Cover
+                </a>
               </div>
+
+              {/* Short Hook & Movie Thumbnail Prompt */}
+              {(jobStatus.hook_title || jobStatus.thumbnail_prompt) && (
+                <div className="w-full max-w-xl p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-2 text-xs">
+                  {jobStatus.hook_title && (
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-bold text-amber-400 block">🔥 Hook စာသားအတို:</span>
+                        <span className="font-bold text-white">{jobStatus.hook_title}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(jobStatus.hook_title || '');
+                          toast.success('Hook copied!');
+                        }}
+                        className="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-bold text-amber-400 shrink-0"
+                      >
+                        Copy Hook
+                      </button>
+                    </div>
+                  )}
+                  {jobStatus.thumbnail_prompt && (
+                    <div className="pt-2 border-t border-zinc-800 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold text-indigo-400">🎨 Thumbnail Prompt:</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(jobStatus.thumbnail_prompt || '');
+                            toast.success('Prompt copied!');
+                          }}
+                          className="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-bold text-indigo-400"
+                        >
+                          Copy Prompt
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-zinc-300 font-mono leading-relaxed">{jobStatus.thumbnail_prompt}</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

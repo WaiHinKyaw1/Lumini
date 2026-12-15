@@ -608,6 +608,133 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
     return translated_chunks
 
 
+def generate_thumbnail_kit(full_story_text: str, gemini_api_key: Optional[str] = None) -> dict[str, str]:
+    """Generate both a short punchy Burmese hook title and a movie-specific AI thumbnail prompt."""
+    default_hook = "ဒီဇာတ်ကားထဲမှာ ဘာတွေဆက်ဖြစ်သွားမလဲ?"
+    default_prompt = (
+        "Cinematic dramatic movie poster thumbnail, intense emotional close-up of the main character in moody neon and warm rim lighting, "
+        "shallow depth of field, suspenseful atmosphere, high contrast, 8k film still, clean negative space at top for bold headline text, no text"
+    )
+    api_key = (gemini_api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("VITE_GEMINI_API_KEY", "")).strip()
+    if not api_key or not (full_story_text or "").strip():
+        return {"hook_title": default_hook, "thumbnail_prompt": default_prompt}
+
+    try:
+        from google import genai
+        from google.genai import types
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=30000))
+    except Exception:
+        return {"hook_title": default_hook, "thumbnail_prompt": default_prompt}
+
+    prompt = (
+        "Based on this movie/drama story transcript, return a strict JSON object with 2 fields:\n"
+        '1. "hook_title": A super short, punchy, viral Burmese curiosity hook (10 to 24 Burmese characters, 1 short line, no quotes, e.g. "သူ့အဖေ ဘာကြောင့် သတ်ဖို့လုပ်နေတာလဲ?").\n'
+        '2. "thumbnail_prompt": A vivid, specific English AI image-generation prompt (35-60 words) describing a dramatic key visual scene, characters, facial expression, setting, lighting, and cinematic composition matching this exact movie/drama so an AI image generator can create an eye-catching YouTube/TikTok recap cover, leaving clean space at the top/bottom for the short text, no embedded text.\n\n'
+        f"Story:\n{full_story_text[:1500]}"
+    )
+
+    for model in [
+        os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
+        "gemini-3.8-flash",
+        "gemini-3.5-flash",
+        "gemini-flash-latest",
+    ]:
+        try:
+            resp = client.models.generate_content(
+                model=model,
+                contents=prompt,
+                config={"temperature": 0.5},
+            )
+            raw = resp.text.strip()
+            m = re.search(r'\{[\s\S]*\}', raw)
+            if m:
+                parsed = json.loads(m.group())
+                h = re.sub(r'[\"\'\`\n\r]+', ' ', str(parsed.get("hook_title", ""))).strip()
+                p = re.sub(r'\s+', ' ', str(parsed.get("thumbnail_prompt", ""))).strip()
+                return {
+                    "hook_title": (h[:38] if len(h) >= 4 else default_hook),
+                    "thumbnail_prompt": (p if len(p) >= 20 else default_prompt),
+                }
+        except Exception as e:
+            print(f"[ThumbnailKit] {model} note: {e}")
+    return {"hook_title": default_hook, "thumbnail_prompt": default_prompt}
+
+
+def create_thumbnail_cover(video_path: Path, output_jpg: Path, hook_title: str, subtitle_style: str = "font-akkhayar") -> bool:
+    """Extract a mid-video frame and render a clean thumbnail cover with the short Burmese hook pill."""
+    try:
+        ffmpeg = find_ffmpeg()
+        dur = max(1.0, probe_duration(video_path))
+        seek_t = min(max(0.5, dur * 0.35), max(0.5, dur - 0.5))
+        raw_frame = output_jpg.with_name("raw_thumb_frame.jpg")
+        subprocess.run(
+            [ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+             "-ss", f"{seek_t:.2f}", "-i", str(video_path),
+             "-vframes", "1", "-q:v", "2", str(raw_frame)],
+            capture_output=True, text=True, timeout=20,
+        )
+        if not raw_frame.is_file() or raw_frame.stat().st_size < 500:
+            return False
+
+        from PIL import Image, ImageDraw, ImageFont
+        img = Image.open(raw_frame).convert("RGBA")
+        w, h = img.size
+
+        # Top subtle dark gradient for hook readability
+        grad = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        gdraw = ImageDraw.Draw(grad)
+        bar_h = int(h * 0.24)
+        for y in range(bar_h):
+            alpha = int(170 * (1.0 - y / max(1, bar_h)))
+            gdraw.line([(0, y), (w, y)], fill=(0, 0, 0, alpha))
+        img = Image.alpha_composite(img, grad)
+
+        if hook_title.strip():
+            font_map = {
+                "font-kunheing": "/usr/share/fonts/truetype/burmese/AJKunheingETM01-Regular.ttf",
+                "font-jojar": "/usr/share/fonts/truetype/burmese/Myanmar Jojar Version 2.0 2017 .ttf",
+                "font-myanmaros": "/usr/share/fonts/truetype/burmese/Myanmar OS Regular v2.2.ttf",
+            }
+            font_path = font_map.get(subtitle_style, "/usr/share/fonts/truetype/burmese/Akkhayar21-Regular.ttf")
+            if not os.path.isfile(font_path):
+                font_path = "/usr/share/fonts/truetype/burmese/Akkhayar21-Regular.ttf"
+
+            draw = ImageDraw.Draw(img)
+            fs = max(26, min(58, int(w * 0.048)))
+            font = ImageFont.truetype(font_path, fs)
+            lines = wrap_thumbnail_hook(hook_title.strip(), max_chars=24).split("\n")
+            line_boxes = [draw.textbbox((0, 0), ln, font=font) for ln in lines]
+            max_tw = max((b[2] - b[0]) for b in line_boxes)
+            line_h = max((b[3] - b[1]) for b in line_boxes) + 8
+            total_th = line_h * len(lines)
+
+            pad_x, pad_y = 26, 14
+            pill_w = min(w - 32, max_tw + pad_x * 2)
+            pill_h = total_th + pad_y * 2
+            px0 = (w - pill_w) // 2
+            py0 = max(18, int(h * 0.05))
+            overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            odraw = ImageDraw.Draw(overlay)
+            odraw.rounded_rectangle([px0, py0, px0 + pill_w, py0 + pill_h], radius=16, fill=(10, 10, 14, 195), outline=(250, 204, 21, 220), width=2)
+            img = Image.alpha_composite(img, overlay)
+            draw = ImageDraw.Draw(img)
+
+            cur_y = py0 + pad_y
+            for ln, b in zip(lines, line_boxes):
+                tw = b[2] - b[0]
+                tx = (w - tw) // 2
+                draw.text((tx + 2, cur_y + 2), ln, font=font, fill=(0, 0, 0, 220))
+                draw.text((tx, cur_y), ln, font=font, fill=(255, 230, 64, 255))
+                cur_y += line_h
+
+        img.convert("RGB").save(output_jpg, "JPEG", quality=92)
+        raw_frame.unlink(missing_ok=True)
+        return output_jpg.is_file()
+    except Exception as e:
+        print(f"[ThumbnailCover] note: {e}")
+        return False
+
+
 def generate_story_hook_title(full_story_text: str, client) -> str:
     """Generate a captivating 1-line recap thumbnail hook question or statement in Burmese.
     Strictly ONE line, concise, click-worthy, matching user's reference photo.
@@ -1536,12 +1663,12 @@ def format_burmese_dialogue_cues(
     base_font_size: int,
     max_avail_width_px: int,
     is_portrait: bool,
-) -> list[tuple[float, float, str]]:
-    """Format Burmese subtitle into single-line sequential timed cues.
-    - Each cue shows EXACTLY ONE LINE (never wraps to 2 lines).
-    - Long narration is split into multiple cues, each timed proportionally.
-    - Max ~20 chars per cue in portrait, ~32 in landscape.
-    Returns: list of (cue_start, cue_end, formatted_ass_text)
+    font_path: Optional[str] = None,
+) -> list[tuple[float, float, str, int, str]]:
+    """Format Burmese subtitle into fuller, balanced sequential timed cues.
+    - Gives longer, richer subtitle phrases (~36 codepoints in portrait, ~56 in landscape).
+    - Measures exact rendered Burmese pixel width using Pillow+raqm when available.
+    Returns: list of (cue_start, cue_end, formatted_ass_text, effective_font_size, plain_text)
     """
     clean_text = text.replace('\r\n', ' ').replace('\r', ' ').replace('\n', ' ').replace('\\N', ' ').replace('\\n', ' ')
     clean_text = re.sub(r'[\"\'\`]', '', clean_text)
@@ -1549,11 +1676,11 @@ def format_burmese_dialogue_cues(
     if not clean_text:
         return []
 
-    # ONE LINE max character limit per cue
-    ONE_LINE_MAX = 20 if is_portrait else 32
+    # Fuller subtitle phrase length (~2x longer than before so lines don't feel choppy)
+    ONE_LINE_MAX = 36 if is_portrait else 56
     total_dur = max(0.5, end_time - start_time)
 
-    # Recursively split into single-line chunks
+    # Recursively split into fuller balanced chunks
     def split_into_one_line_blocks(t: str) -> list[str]:
         t = t.strip()
         if not t:
@@ -1571,8 +1698,16 @@ def format_burmese_dialogue_cues(
         return []
 
     total_chars = max(1, sum(len(b) for b in raw_blocks))
-    cues_out: list[tuple[float, float, str]] = []
+    cues_out: list[tuple[float, float, str, int, str]] = []
     cur_t = start_time
+
+    pil_font = None
+    if font_path and os.path.isfile(font_path):
+        try:
+            from PIL import ImageFont
+            pil_font = ImageFont.truetype(font_path, base_font_size)
+        except Exception:
+            pil_font = None
 
     for idx, blk in enumerate(raw_blocks):
         b_len = len(blk)
@@ -1582,23 +1717,62 @@ def format_burmese_dialogue_cues(
             blk_dur = (b_len / total_chars) * total_dur
             blk_end = min(end_time, cur_t + max(0.3, blk_dur))
 
-        # Font scaling for single line
-        needed_px = b_len * (base_font_size * 0.60)
+        # Measure real rendered width when PIL+raqm is available so Burmese text scales accurately
+        if pil_font is not None:
+            bbox = pil_font.getbbox(blk)
+            needed_px = max(1, bbox[2] - bbox[0])
+        else:
+            needed_px = b_len * (base_font_size * 0.45)
+
+        eff_fs = base_font_size
         if needed_px > max_avail_width_px:
-            scaled = int(max_avail_width_px / max(1, b_len * 0.60))
-            scaled = max(28, min(base_font_size, scaled))
-            formatted_text = f"{{\\fs{scaled}}}{blk}"
+            eff_fs = int(base_font_size * (max_avail_width_px / max(1, needed_px)))
+            eff_fs = max(30, min(base_font_size, eff_fs))
+            formatted_text = f"{{\\fs{eff_fs}}}{blk}"
         else:
             formatted_text = blk
 
-        cues_out.append((round(cur_t, 3), round(blk_end, 3), formatted_text))
+        cues_out.append((round(cur_t, 3), round(blk_end, 3), formatted_text, eff_fs, blk))
         cur_t = blk_end
 
     return cues_out
 
 
-def hex_to_ass_color(hex_color: str, opacity_pct: float = 65.0) -> str:
-    """Convert #RRGGBB hex and opacity percentage (0-100) to ASS &HAABBGGRR color."""
+def ass_rounded_rect_path(w: int, h: int, r: int) -> str:
+    """Build an ASS vector drawing ({\\p1}) path for a smooth rounded rectangle."""
+    r = max(2, min(r, w // 2, h // 2))
+    # Cubic bezier approximation constant for 90-deg corner arc
+    k = int(round(r * 0.55228))
+    return (
+        f"m {r} 0 "
+        f"l {w - r} 0 "
+        f"b {w - r + k} 0 {w} {r - k} {w} {r} "
+        f"l {w} {h - r} "
+        f"b {w} {h - r + k} {w - r + k} {h} {w - r} {h} "
+        f"l {r} {h} "
+        f"b {r - k} {h} 0 {h - r + k} 0 {h - r} "
+        f"l 0 {r} "
+        f"b 0 {r - k} {r - k} 0 {r} 0"
+    )
+
+
+def measure_burmese_box_px(text: str, font_path: str, font_size: int) -> tuple[int, int]:
+    """Measure exact pixel width & height of Burmese text using Pillow (raqm/HarfBuzz)."""
+    try:
+        from PIL import ImageFont
+        if os.path.isfile(font_path):
+            f = ImageFont.truetype(font_path, font_size)
+            bbox = f.getbbox(text)
+            w = max(40, int(bbox[2] - bbox[0]))
+            h = max(int(font_size * 0.9), int(bbox[3] - bbox[1]))
+            return w, h
+    except Exception:
+        pass
+    return max(60, int(len(text) * font_size * 0.44)), int(font_size * 1.1)
+
+
+def hex_to_ass_color(hex_color: str, opacity_pct: float = 65.0) -> tuple[str, str]:
+    """Convert #RRGGBB hex and opacity percentage (0-100) to ASS (&H00BBGGRR, &HAA) pair."""
     clean = str(hex_color or "#000000").strip().lstrip("#")
     if len(clean) == 3:
         clean = "".join(c * 2 for c in clean)
@@ -1611,7 +1785,7 @@ def hex_to_ass_color(hex_color: str, opacity_pct: float = 65.0) -> str:
     except ValueError:
         r, g, b = 0, 0, 0
     alpha_val = max(0, min(255, int(round(255 * (1.0 - max(0.0, min(100.0, float(opacity_pct))) / 100.0)))))
-    return f"&H{alpha_val:02X}{b:02X}{g:02X}{r:02X}"
+    return f"&H00{b:02X}{g:02X}{r:02X}", f"&H{alpha_val:02X}"
 
 
 def generate_burmese_ass(
@@ -1636,17 +1810,21 @@ def generate_burmese_ass(
     """Generate ASS subtitle file with Akkhayar21 font in clean Movie Recap style.
     Subtitle text box dimensions are independent from the user-controlled blur box.
     """
-    font_name = "Akkhayar21"  # Installed at /usr/share/fonts/truetype/burmese/Akkhayar21-Regular.ttf
+    font_name = "Akkhayar21"
+    font_path = "/usr/share/fonts/truetype/burmese/Akkhayar21-Regular.ttf"
     if subtitle_style in ("font-kunheing", "kunheing"):
         font_name = "A J Kunheing E-T-M 01"
+        font_path = "/usr/share/fonts/truetype/burmese/AJKunheingETM01-Regular.ttf"
     elif subtitle_style in ("font-jojar", "jojar"):
         font_name = "Myanmar Jojar"
+        font_path = "/usr/share/fonts/truetype/burmese/Myanmar Jojar Version 2.0 2017 .ttf"
     elif subtitle_style in ("font-myanmaros", "myanmaros"):
         font_name = "Myanmar OS"
+        font_path = "/usr/share/fonts/truetype/burmese/Myanmar OS Regular v2.2.ttf"
 
     is_portrait = canvas_h > canvas_w
-    font_size = int(canvas_h * 0.033) if is_portrait else int(canvas_h * 0.054)
-    font_size = max(52, min(64, font_size))
+    font_size = int(canvas_h * 0.030) if is_portrait else int(canvas_h * 0.050)
+    font_size = max(46, min(60, font_size))
 
     hook_font_size = max(44, int(font_size * 1.25))
     hook_margin_v = int(canvas_h * 0.28 if is_portrait else canvas_h * 0.20)
@@ -1680,11 +1858,11 @@ def generate_burmese_ass(
 
     bg_clean = str(subtitle_bg_color or "").strip().lower()
     use_bg_box = bool(bg_clean and bg_clean not in ("none", "transparent", "off") and float(subtitle_bg_opacity or 0) > 0)
+    ass_bg_bgr, ass_bg_alpha = hex_to_ass_color(bg_clean, subtitle_bg_opacity)
     if use_bg_box:
-        ass_bg_col = hex_to_ass_color(bg_clean, subtitle_bg_opacity)
         default_style_line = (
-            f"Style: Default,{font_name},{font_size},&H00FFFFFF,&H000000FF,{ass_bg_col},&H00000000,"
-            f"-1,0,0,0,100,100,0,0,3,10,0,2,{margin_lr},{margin_lr},{margin_v},1"
+            f"Style: Default,{font_name},{font_size},&H00FFFFFF,&H000000FF,&H00000000,&H00000000,"
+            f"-1,0,0,0,100,100,0,0,1,2.2,0.8,5,{margin_lr},{margin_lr},{margin_v},1"
         )
     else:
         default_style_line = (
@@ -1702,6 +1880,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 {default_style_line}
+Style: BgBox,Arial,20,&H00000000,&H00000000,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1
 Style: IntroHook,{font_name},{hook_font_size},&H0000E6FF,&H000000FF,&H00000000,&HB0000000,-1,0,0,0,100,100,0,0,1,5.5,2.5,2,{margin_lr},{margin_lr},{hook_margin_v},1
 
 [Events]
@@ -1710,7 +1889,6 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     events = []
 
     # Narration Subtitles positioned strictly at preview coordinates
-    use_custom_pos = True
     for r in tts_results:
         text = str(r.get("narration", "")).strip()
         if not text:
@@ -1727,21 +1905,33 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         end_time = float(et if et is not None else start_time + 2.0)
 
         cues = format_burmese_dialogue_cues(
-            text, start_time, end_time, font_size, max_avail_w, is_portrait
+            text, start_time, end_time, font_size, max_avail_w, is_portrait, font_path=font_path
         )
-        for cue_s, cue_e, formatted_dialogue in cues:
+        for cue_s, cue_e, formatted_dialogue, eff_fs, plain_blk in cues:
             if not formatted_dialogue:
                 continue
             s_str = format_ass_time(cue_s)
             e_str = format_ass_time(cue_e)
-            if use_custom_pos:
-                if formatted_dialogue.startswith("{\\fs"):
-                    cue_text = formatted_dialogue.replace("{\\fs", f"{{\\an5\\pos({center_x},{center_y})\\fs", 1)
-                else:
-                    cue_text = f"{{\\an5\\pos({center_x},{center_y})}}{formatted_dialogue}"
-                events.append(f"Dialogue: 0,{s_str},{e_str},Default,,0,0,0,,{cue_text}")
+
+            if use_bg_box:
+                tw, th = measure_burmese_box_px(plain_blk, font_path, eff_fs)
+                pad_x = max(20, int(eff_fs * 0.48))
+                pad_y = max(12, int(eff_fs * 0.28))
+                box_w = min(canvas_w - 24, tw + pad_x * 2)
+                box_h = th + pad_y * 2
+                radius = max(12, min(22, int(box_h * 0.28)))
+                bx = int(round(center_x - box_w / 2))
+                by = int(round(center_y - box_h / 2))
+                vec_path = ass_rounded_rect_path(box_w, box_h, radius)
+                events.append(
+                    f"Dialogue: 0,{s_str},{e_str},BgBox,,0,0,0,,{{\\an7\\pos({bx},{by})\\1c{ass_bg_bgr}&\\1a{ass_bg_alpha}&\\p1}}{vec_path}{{\\p0}}"
+                )
+
+            if formatted_dialogue.startswith("{\\fs"):
+                cue_text = formatted_dialogue.replace("{\\fs", f"{{\\an5\\pos({center_x},{center_y})\\fs", 1)
             else:
-                events.append(f"Dialogue: 0,{s_str},{e_str},Default,,0,0,{margin_v},,{formatted_dialogue}")
+                cue_text = f"{{\\an5\\pos({center_x},{center_y})}}{formatted_dialogue}"
+            events.append(f"Dialogue: 1,{s_str},{e_str},Default,,0,0,0,,{cue_text}")
 
     output_ass.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
     return output_ass
@@ -2770,7 +2960,12 @@ def run_oneclick_pipeline(
             source_lang=source_lang,
             gemini_api_key=gemini_api_key,
         )
-        hook_title = ""
+        # Generate Short Hook Title & Movie-Specific AI Thumbnail Prompt
+        full_story_for_hook = "\n".join(str(t.get("narration", t.get("text", ""))) for t in translated)
+        thumb_kit = generate_thumbnail_kit(full_story_for_hook, gemini_api_key=gemini_api_key)
+        hook_title = thumb_kit["hook_title"]
+        thumbnail_prompt = thumb_kit["thumbnail_prompt"]
+        update_job(job_id, hook_title=hook_title, thumbnail_prompt=thumbnail_prompt)
 
         # Step 5: Voice synthesis (VoxCPM2 GPU Clone -> ElevenLabs -> Smart Acoustic Clone -> Natural Edge TTS)
         tts_results = []
@@ -2851,6 +3046,11 @@ def run_oneclick_pipeline(
             bgm_volume=bgm_volume,
             hook_title=hook_title,
         )
+
+        # Generate Cover Thumbnail with Short Hook Title
+        thumb_out = job_dir / "thumbnail_cover.jpg"
+        if create_thumbnail_cover(output, thumb_out, hook_title=hook_title, subtitle_style=subtitle_style):
+            update_job(job_id, thumbnail_file="thumbnail_cover.jpg")
 
         update_job(job_id, status="completed", progress=100)
 

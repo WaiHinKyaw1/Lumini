@@ -97,6 +97,7 @@ export interface OneClickJobStatus {
   output_size_mb?: number;
   thumbnail_file?: string;
   hook_title?: string;
+  thumbnail_prompt?: string;
   error?: string;
   created_at?: number;
 }
