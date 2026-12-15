@@ -2,7 +2,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { auth } from '../services/firebase';
 import toast from 'react-hot-toast';
-import { Key, Eye, EyeOff, CheckCircle2, ExternalLink, ShieldCheck, Sparkles } from 'lucide-react';
+import { Key, Eye, EyeOff, CheckCircle2, ExternalLink, ShieldCheck, Sparkles, HardDrive, Share2, Unlink } from 'lucide-react';
+import {
+  connectGoogleDrive,
+  disconnectGoogleDrive,
+  getValidGDriveToken,
+  getGDriveAutoSave,
+  setGDriveAutoSave,
+  getGDriveFolderId,
+  setGDriveFolderId,
+  getFacebookPageConfig,
+  saveFacebookPageConfig,
+} from '../services/publishService';
 
 interface ProfileProps {
   stats: { credits: number; totalGenerated: number };
@@ -58,6 +69,15 @@ const Profile: React.FC<ProfileProps> = ({
     }
   });
   const [showElevenKey, setShowElevenKey] = useState(false);
+
+  // Google Drive & Facebook Page Auto-Post State
+  const [gdriveConnected, setGdriveConnected] = useState<boolean>(() => Boolean(getValidGDriveToken()));
+  const [gdriveConnecting, setGdriveConnecting] = useState(false);
+  const [gdriveAutoSave, setGdriveAutoSaveState] = useState<boolean>(() => getGDriveAutoSave());
+  const [gdriveFolderInput, setGdriveFolderInput] = useState<string>(() => getGDriveFolderId());
+  const [fbPageIdInput, setFbPageIdInput] = useState<string>(() => getFacebookPageConfig().pageId);
+  const [fbTokenInput, setFbTokenInput] = useState<string>(() => getFacebookPageConfig().pageAccessToken);
+  const [showFbToken, setShowFbToken] = useState(false);
 
   useEffect(() => {
     setUser(auth.currentUser);
@@ -364,6 +384,177 @@ const Profile: React.FC<ProfileProps> = ({
           </div>
         </section>
 
+        {/* Google Drive & Facebook Page Auto-Post Section */}
+        <section className="rounded-2xl bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 p-4 sm:p-5" aria-labelledby="publish-integrations-title">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                <HardDrive className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 id="publish-integrations-title" className="text-sm font-semibold text-gray-900 dark:text-white">
+                  Google Drive & Facebook Page Auto-Post
+                </h2>
+                <p className="text-xs text-gray-500 dark:text-zinc-400">
+                  ထွက်လာသမျှ MP4 များကို Google Drive (15 GB Free) ထဲ Auto-Save သိမ်းပြီး Facebook Page သို့ တိုက်ရိုက်တင် / Schedule လုပ်နိုင်ပါသည်။
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {/* Google Drive Card */}
+            <div className="p-4 rounded-xl bg-gray-50 dark:bg-white/[0.02] border border-gray-200/80 dark:border-white/10 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-semibold text-gray-900 dark:text-white">1. Google Drive (History Storage)</span>
+                  <p className="text-[11px] text-gray-500 dark:text-zinc-400">
+                    {gdriveConnected ? 'Connected — Video ထွက်တိုင်း "K Recap Videos" Folder ထဲသို့ သိမ်းပေးပါမည်။' : 'Google Account ချိတ်ဆက်ပြီး Drive Folder ထဲသို့ Auto-Save လုပ်ပါ။'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {gdriveConnected ? (
+                    <>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold">
+                        <CheckCircle2 className="w-3 h-3" /> Connected
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          disconnectGoogleDrive();
+                          setGdriveConnected(false);
+                          toast.success('Google Drive ချိတ်ဆက်မှု ဖြုတ်ပြီးပါပြီ');
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-white/15 text-xs font-semibold text-gray-600 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
+                      >
+                        <Unlink className="w-3.5 h-3.5" /> Disconnect
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={gdriveConnecting}
+                      onClick={async () => {
+                        setGdriveConnecting(true);
+                        try {
+                          await connectGoogleDrive();
+                          setGdriveConnected(true);
+                          toast.success('Google Drive ချိတ်ဆက်ပြီးပါပြီ');
+                        } catch (err: any) {
+                          toast.error(err?.message || 'Google Drive ချိတ်ဆက်မှု မအောင်မြင်ပါ');
+                        } finally {
+                          setGdriveConnecting(false);
+                        }
+                      }}
+                      className="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+                    >
+                      {gdriveConnecting ? 'Connecting...' : 'Connect Google Drive'}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-200/70 dark:border-white/10">
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-gray-700 dark:text-zinc-300">
+                  <input
+                    type="checkbox"
+                    checked={gdriveAutoSave}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setGdriveAutoSaveState(next);
+                      setGDriveAutoSave(next);
+                      toast.success(next ? 'Auto-Save ဖွင့်ပြီးပါပြီ' : 'Auto-Save ပိတ်ပြီးပါပြီ');
+                    }}
+                    className="rounded border-gray-300 dark:border-white/20 text-sky-600 focus:ring-sky-500"
+                  />
+                  <span>Video ပြီးတိုင်း Google Drive ထဲ Auto-Save လုပ်မည်</span>
+                </label>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={gdriveFolderInput}
+                    onChange={(e) => setGdriveFolderInput(e.target.value)}
+                    placeholder="Optional Folder ID (Default: K Recap Videos)"
+                    className="w-full sm:w-64 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 text-xs text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGDriveFolderId(gdriveFolderInput);
+                      toast.success('Folder ID သိမ်းပြီးပါပြီ');
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-black text-xs font-semibold hover:opacity-90 transition-opacity shrink-0"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Facebook Page Card */}
+            <div className="p-4 rounded-xl bg-gray-50 dark:bg-white/[0.02] border border-gray-200/80 dark:border-white/10 space-y-3">
+              <div className="flex items-center gap-2">
+                <Share2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span className="text-xs font-semibold text-gray-900 dark:text-white">2. Facebook Page Auto-Post / Schedule</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-600 dark:text-zinc-400 mb-1">
+                    Facebook Page ID
+                  </label>
+                  <input
+                    type="text"
+                    value={fbPageIdInput}
+                    onChange={(e) => setFbPageIdInput(e.target.value)}
+                    placeholder="ဥပမာ: 102938475612345"
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 text-xs font-mono text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-600 dark:text-zinc-400 mb-1">
+                    Page Access Token
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showFbToken ? 'text' : 'password'}
+                      value={fbTokenInput}
+                      onChange={(e) => setFbTokenInput(e.target.value)}
+                      placeholder="EAA..."
+                      className="w-full pl-3 pr-9 py-2 rounded-lg bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 text-xs font-mono text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowFbToken((v) => !v)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200"
+                      title={showFbToken ? 'Hide token' : 'Show token'}
+                    >
+                      {showFbToken ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] text-gray-500 dark:text-zinc-400">
+                  Token ကို Browser localStorage ထဲတွင်သာ လုံခြုံစွာ သိမ်းဆည်းပါသည်။
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveFacebookPageConfig({ pageId: fbPageIdInput, pageAccessToken: fbTokenInput });
+                    toast.success('Facebook Page Config သိမ်းပြီးပါပြီ');
+                  }}
+                  className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors"
+                >
+                  Save Facebook Config
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Appearance Section */}
         {/* API Keys & AI Integrations Section */}
         <section className="rounded-2xl bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 p-4 sm:p-5" aria-labelledby="apikeys-title">
@@ -525,6 +716,177 @@ const Profile: React.FC<ProfileProps> = ({
                     </button>
                   )}
                 </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Google Drive & Facebook Page Auto-Post Section */}
+        <section className="rounded-2xl bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 p-4 sm:p-5" aria-labelledby="publish-integrations-title">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                <HardDrive className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 id="publish-integrations-title" className="text-sm font-semibold text-gray-900 dark:text-white">
+                  Google Drive & Facebook Page Auto-Post
+                </h2>
+                <p className="text-xs text-gray-500 dark:text-zinc-400">
+                  ထွက်လာသမျှ MP4 များကို Google Drive (15 GB Free) ထဲ Auto-Save သိမ်းပြီး Facebook Page သို့ တိုက်ရိုက်တင် / Schedule လုပ်နိုင်ပါသည်။
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {/* Google Drive Card */}
+            <div className="p-4 rounded-xl bg-gray-50 dark:bg-white/[0.02] border border-gray-200/80 dark:border-white/10 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-semibold text-gray-900 dark:text-white">1. Google Drive (History Storage)</span>
+                  <p className="text-[11px] text-gray-500 dark:text-zinc-400">
+                    {gdriveConnected ? 'Connected — Video ထွက်တိုင်း "K Recap Videos" Folder ထဲသို့ သိမ်းပေးပါမည်။' : 'Google Account ချိတ်ဆက်ပြီး Drive Folder ထဲသို့ Auto-Save လုပ်ပါ။'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {gdriveConnected ? (
+                    <>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold">
+                        <CheckCircle2 className="w-3 h-3" /> Connected
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          disconnectGoogleDrive();
+                          setGdriveConnected(false);
+                          toast.success('Google Drive ချိတ်ဆက်မှု ဖြုတ်ပြီးပါပြီ');
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-white/15 text-xs font-semibold text-gray-600 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
+                      >
+                        <Unlink className="w-3.5 h-3.5" /> Disconnect
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={gdriveConnecting}
+                      onClick={async () => {
+                        setGdriveConnecting(true);
+                        try {
+                          await connectGoogleDrive();
+                          setGdriveConnected(true);
+                          toast.success('Google Drive ချိတ်ဆက်ပြီးပါပြီ');
+                        } catch (err: any) {
+                          toast.error(err?.message || 'Google Drive ချိတ်ဆက်မှု မအောင်မြင်ပါ');
+                        } finally {
+                          setGdriveConnecting(false);
+                        }
+                      }}
+                      className="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+                    >
+                      {gdriveConnecting ? 'Connecting...' : 'Connect Google Drive'}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-gray-200/70 dark:border-white/10">
+                <label className="flex items-center gap-2 cursor-pointer text-xs text-gray-700 dark:text-zinc-300">
+                  <input
+                    type="checkbox"
+                    checked={gdriveAutoSave}
+                    onChange={(e) => {
+                      const next = e.target.checked;
+                      setGdriveAutoSaveState(next);
+                      setGDriveAutoSave(next);
+                      toast.success(next ? 'Auto-Save ဖွင့်ပြီးပါပြီ' : 'Auto-Save ပိတ်ပြီးပါပြီ');
+                    }}
+                    className="rounded border-gray-300 dark:border-white/20 text-sky-600 focus:ring-sky-500"
+                  />
+                  <span>Video ပြီးတိုင်း Google Drive ထဲ Auto-Save လုပ်မည်</span>
+                </label>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={gdriveFolderInput}
+                    onChange={(e) => setGdriveFolderInput(e.target.value)}
+                    placeholder="Optional Folder ID (Default: K Recap Videos)"
+                    className="w-full sm:w-64 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 text-xs text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGDriveFolderId(gdriveFolderInput);
+                      toast.success('Folder ID သိမ်းပြီးပါပြီ');
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-black text-xs font-semibold hover:opacity-90 transition-opacity shrink-0"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Facebook Page Card */}
+            <div className="p-4 rounded-xl bg-gray-50 dark:bg-white/[0.02] border border-gray-200/80 dark:border-white/10 space-y-3">
+              <div className="flex items-center gap-2">
+                <Share2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span className="text-xs font-semibold text-gray-900 dark:text-white">2. Facebook Page Auto-Post / Schedule</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-600 dark:text-zinc-400 mb-1">
+                    Facebook Page ID
+                  </label>
+                  <input
+                    type="text"
+                    value={fbPageIdInput}
+                    onChange={(e) => setFbPageIdInput(e.target.value)}
+                    placeholder="ဥပမာ: 102938475612345"
+                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 text-xs font-mono text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-gray-600 dark:text-zinc-400 mb-1">
+                    Page Access Token
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showFbToken ? 'text' : 'password'}
+                      value={fbTokenInput}
+                      onChange={(e) => setFbTokenInput(e.target.value)}
+                      placeholder="EAA..."
+                      className="w-full pl-3 pr-9 py-2 rounded-lg bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 text-xs font-mono text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowFbToken((v) => !v)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-200"
+                      title={showFbToken ? 'Hide token' : 'Show token'}
+                    >
+                      {showFbToken ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] text-gray-500 dark:text-zinc-400">
+                  Token ကို Browser localStorage ထဲတွင်သာ လုံခြုံစွာ သိမ်းဆည်းပါသည်။
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveFacebookPageConfig({ pageId: fbPageIdInput, pageAccessToken: fbTokenInput });
+                    toast.success('Facebook Page Config သိမ်းပြီးပါပြီ');
+                  }}
+                  className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors"
+                >
+                  Save Facebook Config
+                </button>
               </div>
             </div>
           </div>

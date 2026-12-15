@@ -140,7 +140,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginGoogle }) => {
             L
           </div>
           <h1 className="text-lg font-bold text-slate-900 dark:text-white">
-            Lumina Studio
+            K Recap
           </h1>
           <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
             {isLogin ? 'အကောင့်သို့ ဝင်ရောက်ပါ' : 'အကောင့်အသစ် ဖန်တီးပါ'}

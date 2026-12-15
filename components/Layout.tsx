@@ -78,7 +78,7 @@ const Layout: React.FC<LayoutProps> = React.memo(({ children, credits, currentPa
             <div className="w-6 h-6 bg-accent rounded-lg flex items-center justify-center shadow-lg shadow-accent/20">
               <span className="text-white font-black text-[10px]">L</span>
             </div>
-            <span className="font-extrabold tracking-tighter text-base dark:text-white text-slate-900 hidden sm:block uppercase">Lumina Studio</span>
+            <span className="font-extrabold tracking-tighter text-base dark:text-white text-slate-900 hidden sm:block uppercase">K Recap</span>
           </div>
         </div>
 
@@ -216,7 +216,7 @@ const Layout: React.FC<LayoutProps> = React.memo(({ children, credits, currentPa
               <div className="w-7 h-7 bg-accent rounded-lg flex items-center justify-center shadow-lg shadow-accent/30">
                 <span className="text-white font-black text-xs leading-none">L</span>
               </div>
-              <span className="text-lg font-black tracking-tighter text-slate-900 dark:text-white uppercase">Lumina</span>
+              <span className="text-lg font-black tracking-tighter text-slate-900 dark:text-white uppercase">K Recap</span>
             </div>
             <button
               onClick={() => setIsSidebarOpen(false)}
@@ -267,7 +267,7 @@ const Layout: React.FC<LayoutProps> = React.memo(({ children, credits, currentPa
                 </button>
               </div>
             </div>
-            <p className="text-[9px] text-center text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-widest mt-6">Lumina Studio v2.5</p>
+            <p className="text-[9px] text-center text-slate-400 dark:text-zinc-500 font-bold uppercase tracking-widest mt-6">K Recap v2.5</p>
           </div>
         </div>
       </aside>

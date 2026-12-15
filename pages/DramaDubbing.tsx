@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { VoxCPMStatusPill } from '../components/VoxCPMStatusPill';
+import { SocialPublishCard } from '../components/SocialPublishCard';
 import {
   checkOneClickHealth,
   startOneClickJob,
@@ -545,6 +547,14 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                   <p className="text-xs">Preview will appear here</p>
                 </div>
               )}
+
+              <div className="w-full max-w-xl">
+                <SocialPublishCard
+                  jobId={jobId}
+                  defaultCaption={jobStatus.hook_title || ''}
+                  initialGdriveUrl={jobStatus.gdrive_url}
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -591,8 +601,11 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
           <div className={`bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2.5 ${
             mobileTab === 'mode' ? 'block' : 'hidden lg:block'
           }`}>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-700 dark:text-zinc-300">Voice Character</span>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-700 dark:text-zinc-300">Voice Character</span>
+                <VoxCPMStatusPill compact />
+              </div>
               <div className="flex items-center gap-1 bg-slate-100 dark:bg-zinc-800 p-0.5 rounded-lg text-[10px] font-bold">
                 <button
                   type="button"
@@ -772,6 +785,14 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                   </div>
                 </div>
               )}
+
+              <div className="w-full max-w-xl">
+                <SocialPublishCard
+                  jobId={jobId}
+                  defaultCaption={jobStatus.hook_title || ''}
+                  initialGdriveUrl={jobStatus.gdrive_url}
+                />
+              </div>
             </div>
 
             {/* Subtitles */}
@@ -943,6 +964,14 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                   )}
                 </div>
               )}
+
+              <div className="w-full max-w-xl">
+                <SocialPublishCard
+                  jobId={jobId}
+                  defaultCaption={jobStatus.hook_title || ''}
+                  initialGdriveUrl={jobStatus.gdrive_url}
+                />
+              </div>
             </div>
           )}
         </div>

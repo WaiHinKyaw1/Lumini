@@ -67,7 +67,7 @@ const RefuelEngine: React.FC<RefuelEngineProps> = ({ isOpen, onClose, onAddCredi
 
   const doCopyReferral = async () => {
     try {
-      const text = `Lumini AI Studio ကို ကျွန်တော်တို့နဲ့အတူ သုံးကြည့်ပါ! မင်း referral code: ${state.referralCode} — ဒီ code ကိုသုံးရင် ${REFERRAL_REWARD} credits အခမဲ့ရမယ်။`;
+      const text = `K Recap ကို ကျွန်တော်တို့နဲ့အတူ သုံးကြည့်ပါ! မင်း referral code: ${state.referralCode} — ဒီ code ကိုသုံးရင် ${REFERRAL_REWARD} credits အခမဲ့ရမယ်။`;
       await navigator.clipboard.writeText(text);
       toast('Referral link copy လုပ်ပြီးပါပြီ — သူငယ်ချင်းကို ပို့ပေးလိုက်ပါ!');
     } catch {
@@ -80,8 +80,8 @@ const RefuelEngine: React.FC<RefuelEngineProps> = ({ isOpen, onClose, onAddCredi
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Lumini AI Studio',
-          text: `Lumini AI Studio ကို သုံးကြည့်ပါ! မင်း referral code: ${state.referralCode}`,
+          title: 'K Recap',
+          text: `K Recap ကို သုံးကြည့်ပါ! မင်း referral code: ${state.referralCode}`,
           url: `https://lumini-app.vercel.app/?ref=${encodeURIComponent(state.referralCode)}`,
         });
       } catch {

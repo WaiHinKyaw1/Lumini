@@ -1188,7 +1188,7 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
                   <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                     VoxCPM2 GPU ချိတ်ဆက်မှု မန်နေဂျာ
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">OpenBMB 48kHz Studio Voice Engine (Colab / ngrok / Cloudflare)</p>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400">OpenBMB 48kHz Studio Voice Engine</p>
                 </div>
               </div>
               <button
@@ -1230,55 +1230,7 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
 
             {/* URL Input */}
             <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                <label className="text-xs font-bold text-slate-700 dark:text-zinc-300">
-                  Colab Public URL (ngrok သို့မဟုတ် Cloudflare Tunnel)
-                </label>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handlePasteClipboardUrl}
-                    className="text-[10px] text-emerald-600 dark:text-emerald-400 hover:underline font-bold flex items-center gap-0.5"
-                  >
-                    <Clipboard className="w-3 h-3" />
-                    <span>Paste & Test</span>
-                  </button>
-                  {import.meta.env.VITE_VOXCPM_URL && (
-                    <button
-                      type="button"
-                      onClick={handleResetToEnv}
-                      className="text-[10px] text-indigo-500 hover:underline font-bold flex items-center gap-0.5"
-                    >
-                      <Zap className="w-3 h-3" />
-                      <span>Use .env URL</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={inputVoxcpmUrl}
-                  onChange={(e) => setInputVoxcpmUrl(e.target.value)}
-                  placeholder="https://xxxx.ngrok-free.app သို့မဟုတ် https://xxxx.trycloudflare.com"
-                  className="flex-1 px-3 py-2 text-xs bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl outline-none focus:border-indigo-500 text-slate-900 dark:text-zinc-100 font-mono"
-                />
-                <button
-                  type="button"
-                  disabled={isCheckingVoxcpm}
-                  onClick={() => handleSaveAndTestVoxCPM(inputVoxcpmUrl)}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-50 flex items-center gap-1.5 flex-shrink-0"
-                >
-                  {isCheckingVoxcpm ? (
-                    <>
-                      <RefreshCw className="w-3 h-3 animate-spin" />
-                      <span>စစ်ဆေးနေ...</span>
-                    </>
-                  ) : (
-                    <span>Save & Connect</span>
-                  )}
-                </button>
-              </div>
+
 
               {voxcpmCheckMsg && (
                 <div className={`p-2.5 rounded-xl text-xs font-medium ${voxcpmCheckMsg.ok
@@ -1288,53 +1240,9 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
                   {voxcpmCheckMsg.text}
                 </div>
               )}
-
-              {/* Cache Management Buttons */}
-              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
-                <span>လက်ရှိ သုံးနေသော URL: <code className="font-mono text-slate-700 dark:text-zinc-300 font-semibold">{getActiveVoxCPMUrl() || '(မရှိသေးပါ)'}</code></span>
-                <button
-                  type="button"
-                  onClick={handleClearSavedUrl}
-                  className="text-rose-500 hover:underline flex items-center gap-1"
-                >
-                  <Trash2 className="w-3 h-3" />
-                  <span>Clear Saved URL</span>
-                </button>
-              </div>
             </div>
 
-            {/* Quick Guide for ngrok & Cloudflare */}
-            <div className="p-3.5 bg-slate-50 dark:bg-black/20 border border-slate-200 dark:border-white/5 rounded-xl space-y-2 text-xs text-slate-600 dark:text-zinc-300">
-              <div className="font-bold flex items-center gap-1.5 text-indigo-500">
-                <HelpCircle className="w-4 h-4" />
-                <span>ngrok ပြုတ်ကျခြင်းနှင့် ဖြေရှင်းနည်း:</span>
-              </div>
-              <ul className="list-disc list-inside space-y-1 text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">
-                <li><strong>ngrok အသုံးပြုသူများ:</strong> ngrok Free သည် Session Expire ဖြစ်သွားပါက (ERR_NGROK_3200) ဖြစ်ပေါ်တတ်ပြီး Colab Restart ချတိုင်း URL အသစ် ပြောင်းလဲသွားပါသည်။ Colab console မှ <code className="bg-slate-200 dark:bg-white/10 px-1 rounded text-indigo-500">https://xxxx.ngrok-free.app</code> URL အသစ်ကို ကူးယူပြီး အပေါ်တွင် Paste လုပ်ပေးပါ။</li>
-                <li><strong>Cloudflare အကြံပြုချက်:</strong> <code className="bg-slate-200 dark:bg-white/10 px-1 rounded">trycloudflare.com</code> Tunnel ကို သုံးပါက ngrok ကဲ့သို့ Session Timeout မရှိဘဲ ပိုမိုငြိမ်သက်စွာ သုံးနိုင်ပါသည်။</li>
-              </ul>
-            </div>
 
-            <div className="flex justify-between items-center pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedEngine('gemini');
-                  setIsVoxcpmModalOpen(false);
-                  toast('Gemini 3.1 AI Speech သို့ ပြောင်းလဲလိုက်ပါသည်');
-                }}
-                className="px-3 py-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-all"
-              >
-                🤖 Gemini 3.1 သို့ ပြောင်းမည်
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsVoxcpmModalOpen(false)}
-                className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl transition-all"
-              >
-                ပိတ်မည် (Close)
-              </button>
-            </div>
           </div>
         </div>
       )}

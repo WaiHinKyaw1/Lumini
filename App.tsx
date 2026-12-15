@@ -230,7 +230,7 @@ const App: React.FC = () => {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      toast.success('Welcome back to Lumina Studio!');
+      toast.success('Welcome back to K Recap!');
     } catch (error: unknown) {
       toast.error((error as { message?: string })?.message || 'Authentication failed.');
     }
@@ -295,7 +295,7 @@ const App: React.FC = () => {
         onLogout={handleLogout}
       >
         <main role="main" className="app-main min-h-[calc(100vh-56px)]">
-          <ErrorBoundary moduleName="Lumini">
+          <ErrorBoundary moduleName="K Recap">
             <Suspense fallback={<div className="flex min-h-[calc(100vh-56px)] items-center justify-center"><LoadingSpinner size="lg" showLabel={false} /></div>}>
               {(() => {
                 switch (currentPath) {

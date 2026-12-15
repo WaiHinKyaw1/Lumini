@@ -161,7 +161,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onAction, stats, onOpenCredits })
       {/* Welcome & Stats */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Welcome to Lumina Studio</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Welcome to K Recap</h1>
           <p className="text-sm text-slate-500 dark:text-zinc-300 mt-1">
             Create videos, voiceovers and thumbnails with AI.
           </p>

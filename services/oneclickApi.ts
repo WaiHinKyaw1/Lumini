@@ -1,4 +1,5 @@
 import { getActiveVoxCPMUrl } from './voiceCloneApi';
+import { getGDriveAutoSave, getGDriveFolderId, getValidGDriveToken } from './publishService';
 
 /**
  * OneClick Recap EN→MM — Frontend API Client
@@ -98,6 +99,7 @@ export interface OneClickJobStatus {
   thumbnail_file?: string;
   hook_title?: string;
   thumbnail_prompt?: string;
+  gdrive_url?: string;
   error?: string;
   created_at?: number;
 }
@@ -367,6 +369,16 @@ export async function startOneClickJob(
   if (effectiveVoxcpmUrl) {
     formData.append('voxcpm_url', effectiveVoxcpmUrl);
   }
+  if (getGDriveAutoSave()) {
+    const gdriveToken = getValidGDriveToken();
+    if (gdriveToken) {
+      formData.append('gdrive_access_token', gdriveToken);
+      const folderId = getGDriveFolderId();
+      if (folderId) {
+        formData.append('gdrive_folder_id', folderId);
+      }
+    }
+  }
   const effectiveGeminiKey = (
     options.geminiApiKey ||
     localStorage.getItem('VITE_GEMINI_API_KEY') ||
@@ -555,4 +567,58 @@ export function getOneClickVoiceSampleUrl(voiceId: string): string {
   else if (v.includes('may')) key = 'may';
   else if (v.includes('nilar')) key = 'nilar';
   return `${getBaseUrl()}/api/oneclick/voice-sample/${key}`;
+}
+
+/**
+ * Manually save a completed OneClick / Drama Dubbing MP4 to Google Drive via EC2.
+ */
+export async function saveOneClickToGDrive(
+  jobId: string,
+  accessToken: string,
+  folderId?: string
+): Promise<{ success: boolean; file_id: string; web_view_link: string }> {
+  const formData = new FormData();
+  formData.append('access_token', accessToken);
+  if (folderId?.trim()) {
+    formData.append('folder_id', folderId.trim());
+  }
+  const resp = await fetch(`${getBaseUrl()}/api/oneclick/save-gdrive/${encodeURIComponent(jobId)}`, {
+    method: 'POST',
+    body: formData,
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    throw new Error(data.detail || `Google Drive upload failed (${resp.status})`);
+  }
+  return data;
+}
+
+/**
+ * Publish or schedule a completed OneClick / Drama Dubbing MP4 to a Facebook Page via EC2.
+ */
+export async function publishOneClickToFacebook(
+  jobId: string,
+  opts: {
+    pageId: string;
+    pageAccessToken: string;
+    caption: string;
+    scheduledTimestamp?: number;
+  }
+): Promise<{ success: boolean; video_id: string; scheduled: boolean }> {
+  const formData = new FormData();
+  formData.append('page_id', opts.pageId.trim());
+  formData.append('page_access_token', opts.pageAccessToken.trim());
+  formData.append('caption', opts.caption || '');
+  if (opts.scheduledTimestamp && opts.scheduledTimestamp > 0) {
+    formData.append('scheduled_timestamp', String(Math.floor(opts.scheduledTimestamp)));
+  }
+  const resp = await fetch(`${getBaseUrl()}/api/oneclick/publish-facebook/${encodeURIComponent(jobId)}`, {
+    method: 'POST',
+    body: formData,
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    throw new Error(data.detail || `Facebook publish failed (${resp.status})`);
+  }
+  return data;
 }

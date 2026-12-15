@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { LoadingSpinner } from '../components/LoadingSpinner';
+import { VoxCPMStatusPill } from '../components/VoxCPMStatusPill';
+import { SocialPublishCard } from '../components/SocialPublishCard';
 import {
   checkOneClickHealth,
   getOneClickVoices,
@@ -140,7 +142,7 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
   const [subtitleBgEnabled, setSubtitleBgEnabled] = useState(true);
   const [subtitleBgColor, setSubtitleBgColor] = useState('#000000');
   const [subtitleBgOpacity, setSubtitleBgOpacity] = useState<number>(65);
-  const [previewSubtitleText, setPreviewSubtitleText] = useState('သူမရဲ့ ဘဝမှာ မထင်မှတ်ထားတဲ့ အဖြစ်အပျက်တစ်ခု ဖြစ်လာခဲ့ပါတယ်');
+  const [previewSubtitleText, setPreviewSubtitleText] = useState('စာတန်းထိုး နမူနာစာသား');
 
   // 3. Channel Logo / Watermark Settings (Shared State)
   const [enableLogo, setEnableLogo] = useState(true);
@@ -1118,6 +1120,14 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
               </div>
             )}
           </div>
+
+          {jobId && (
+            <SocialPublishCard
+              jobId={jobId}
+              defaultCaption={jobStatus?.hook_title || ''}
+              initialGdriveUrl={jobStatus?.gdrive_url}
+            />
+          )}
         </div>
       )}
 
@@ -1177,840 +1187,843 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
             </div>
 
             {/* 2. THE SINGLE DEDICATED SETTINGS CARD (Everything else hidden based on activeTab) */}
-          <div className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-4 sm:p-5 shadow-sm">
-            {/* TAB 1: BLUR ONLY (When blur is clicked, preview + blur settings only, everything else hidden) */}
-            {activeTab === 'blur' && (
-              <div className="space-y-4 animate-fade-in">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center font-bold text-xs">
-                      <SlidersHorizontal className="w-3.5 h-3.5" />
-                    </span>
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                      Blur Settings
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleResetBlur}
-                      title="Reset Blur to default"
-                      className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-amber-600 dark:text-zinc-400 dark:hover:text-amber-400 hover:bg-amber-100/50 dark:hover:bg-amber-900/30 transition-all flex items-center gap-1"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Reset Blur</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEnableBlur(!enableBlur)}
-                      className={`text-xs font-bold px-3 py-1 rounded-lg transition-all ${enableBlur
-                        ? 'bg-amber-500 hover:bg-amber-400 text-white shadow-sm'
-                        : 'bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300'
-                        }`}
-                    >
-                      {enableBlur ? '✓ ON' : 'OFF'}
-                    </button>
-                  </div>
-                </div>
-
-                {enableBlur ? (
-                  <div className="space-y-3.5">
-
-
-                    {/* 4 Interactive Sliders */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-[11px]">
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>နေရာ အမြင့် (Vertical Position Y):</span>
-                          <span className="text-amber-500 font-mono font-bold">{blurPosition}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={8}
-                          max={96}
-                          value={blurPosition}
-                          onChange={(e) => setBlurPosition(Number(e.target.value))}
-                          className="w-full accent-amber-500 cursor-pointer"
-                        />
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>အထူ (Thickness / Height):</span>
-                          <span className="text-amber-500 font-mono font-bold">{blurThickness}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={2}
-                          max={45}
-                          value={blurThickness}
-                          onChange={(e) => setBlurThickness(Number(e.target.value))}
-                          className="w-full accent-amber-500 cursor-pointer"
-                        />
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>အကျယ် (Width):</span>
-                          <span className="text-amber-500 font-mono font-bold">{blurWidth}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={20}
-                          max={100}
-                          value={blurWidth}
-                          onChange={(e) => setBlurWidth(Number(e.target.value))}
-                          className="w-full accent-amber-500 cursor-pointer"
-                        />
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>ဝေဝါးမှုအား (Blur Intensity):</span>
-                          <span className="text-amber-500 font-mono font-bold">{blurIntensity}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={2}
-                          max={100}
-                          value={blurIntensity}
-                          onChange={(e) => setBlurIntensity(Number(e.target.value))}
-                          className="w-full accent-amber-500 cursor-pointer"
-                        />
-                      </div>
+            <div className="rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-4 sm:p-5 shadow-sm">
+              {/* TAB 1: BLUR ONLY (When blur is clicked, preview + blur settings only, everything else hidden) */}
+              {activeTab === 'blur' && (
+                <div className="space-y-4 animate-fade-in">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center font-bold text-xs">
+                        <SlidersHorizontal className="w-3.5 h-3.5" />
+                      </span>
+                      <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                        Blur Settings
+                      </h2>
                     </div>
-
-
-                  </div>
-                ) : (
-                  <div className="py-8 text-center text-xs text-slate-400 dark:text-zinc-500 bg-slate-50 dark:bg-zinc-800/20 rounded-xl border border-dashed border-slate-200 dark:border-zinc-800">
-                    Frosted Blur ပိတ်ထားပါသည် (ဖွင့်ရန် အပေါ်ရှိ ON နှိပ်ပါ)
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* TAB 2: TEXT ONLY (When text is clicked, preview + text settings only, everything else hidden) */}
-            {activeTab === 'text' && (
-              <div className="space-y-4 animate-fade-in">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-cyan-500/10 text-cyan-500 flex items-center justify-center font-bold text-xs">
-                      <Type className="w-3.5 h-3.5" />
-                    </span>
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                      Subtitles Settings
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleResetSubtitle}
-                      title="Reset Subtitle to default"
-                      className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-cyan-600 dark:text-zinc-400 dark:hover:text-cyan-400 hover:bg-cyan-100/50 dark:hover:bg-cyan-900/30 transition-all flex items-center gap-1"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Reset Text</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEnableSubtitles(!enableSubtitles)}
-                      className={`text-xs font-bold px-3 py-1 rounded-lg transition-all ${enableSubtitles
-                        ? 'bg-cyan-500 hover:bg-cyan-400 text-white shadow-sm'
-                        : 'bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300'
-                        }`}
-                    >
-                      {enableSubtitles ? '✓ ON' : 'OFF'}
-                    </button>
-                  </div>
-                </div>
-
-                {enableSubtitles ? (
-                  <div className="space-y-3.5">
-                    {/* Subtitle Preview Text Input */}
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-slate-600 dark:text-zinc-400">
-                        Preview Text:
-                      </label>
-                      <input
-                        type="text"
-                        value={previewSubtitleText}
-                        onChange={(e) => setPreviewSubtitleText(e.target.value)}
-                        placeholder="နမူနာ စာတန်းထိုး စာသား ရိုက်ထည့်ပါ..."
-                        className="w-full px-2 py-1 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
-                      />
-                    </div>
-
-                    {/* Font Family Selector */}
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-slate-600 dark:text-zinc-400">
-                        Font Style:
-                      </label>
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {[
-                          { id: 'font-akkhayar', label: 'Akkhayar 21' },
-                          { id: 'font-kunheing', label: 'AJ Kunheing' },
-                          { id: 'font-jojar', label: 'Myanmar Jojar' },
-                          { id: 'font-padauk', label: 'Padauk White' },
-                        ].map((f) => (
-                          <button
-                            key={f.id}
-                            type="button"
-                            onClick={() => setSubtitleStyle(f.id)}
-                            className={`py-1 px-1 rounded-lg border text-center transition-all ${subtitleStyle === f.id
-                              ? 'border-cyan-500 bg-cyan-500 text-white font-bold shadow-sm'
-                              : 'border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 text-[11px] bg-slate-50 dark:bg-zinc-800/40'
-                              }`}
-                          >
-                            <span className="block truncate">{f.label}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Subtitle Background Color Picker */}
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60 space-y-2.5 text-[11px]">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-700 dark:text-zinc-300">
-                          စာသားနောက်ခံ အရောင် (Background Color):
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setSubtitleBgEnabled(!subtitleBgEnabled)}
-                          className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md transition-all ${subtitleBgEnabled
-                            ? 'bg-cyan-500 text-white shadow-sm'
-                            : 'bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300'
-                            }`}
-                        >
-                          {subtitleBgEnabled ? '✓ ON' : 'OFF'}
-                        </button>
-                      </div>
-
-                      {subtitleBgEnabled && (
-                        <div className="space-y-2.5 pt-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {[
-                              { hex: '#000000', label: 'Black' },
-                              { hex: '#1e1b4b', label: 'Deep Indigo' },
-                              { hex: '#7f1d1d', label: 'Crimson' },
-                              { hex: '#78350f', label: 'Amber Dark' },
-                              { hex: '#064e3b', label: 'Emerald' },
-                              { hex: '#ffffff', label: 'White' },
-                            ].map((c) => (
-                              <button
-                                key={c.hex}
-                                type="button"
-                                onClick={() => setSubtitleBgColor(c.hex)}
-                                title={c.label}
-                                style={{ backgroundColor: c.hex }}
-                                className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${subtitleBgColor.toLowerCase() === c.hex
-                                  ? 'border-cyan-400 ring-2 ring-cyan-400/40 scale-110'
-                                  : 'border-slate-300 dark:border-zinc-600'
-                                  }`}
-                              />
-                            ))}
-
-                            <label
-                              className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer hover:border-cyan-500 transition-colors"
-                              title="စိတ်ကြိုက်အရောင် ရွေးရန်"
-                            >
-                              <input
-                                type="color"
-                                value={subtitleBgColor}
-                                onChange={(e) => setSubtitleBgColor(e.target.value)}
-                                className="w-5 h-5 rounded cursor-pointer border-0 p-0 bg-transparent"
-                              />
-                              <span className="font-mono text-[10px] text-slate-600 dark:text-zinc-300 uppercase">
-                                {subtitleBgColor}
-                              </span>
-                            </label>
-                          </div>
-
-                          <div>
-                            <div className="flex justify-between font-bold text-slate-600 dark:text-zinc-400 mb-1">
-                              <span>နောက်ခံ အလင်းပိတ်နှုန်း (Opacity):</span>
-                              <span className="text-cyan-500 font-mono font-bold">{subtitleBgOpacity}%</span>
-                            </div>
-                            <input
-                              type="range"
-                              min={15}
-                              max={100}
-                              value={subtitleBgOpacity}
-                              onChange={(e) => setSubtitleBgOpacity(Number(e.target.value))}
-                              className="w-full accent-cyan-500 cursor-pointer"
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 4 Interactive Position & Size Sliders */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-[11px]">
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>Position X:</span>
-                          <span className="text-cyan-500 font-mono font-bold">{subtitleX}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={10}
-                          max={90}
-                          value={subtitleX}
-                          onChange={(e) => setSubtitleX(Number(e.target.value))}
-                          className="w-full accent-cyan-500 cursor-pointer"
-                        />
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>Position Y:</span>
-                          <span className="text-cyan-500 font-mono font-bold">{subtitleY}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={10}
-                          max={95}
-                          value={subtitleY}
-                          onChange={(e) => setSubtitleY(Number(e.target.value))}
-                          className="w-full accent-cyan-500 cursor-pointer"
-                        />
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>စာတန်း အကျယ် (Width):</span>
-                          <span className="text-cyan-500 font-mono font-bold">{subtitleWidth}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={20}
-                          max={95}
-                          value={subtitleWidth}
-                          onChange={(e) => setSubtitleWidth(Number(e.target.value))}
-                          className="w-full accent-cyan-500 cursor-pointer"
-                        />
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>စာတန်း အမြင့် (Height):</span>
-                          <span className="text-cyan-500 font-mono font-bold">{subtitleHeight}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={6}
-                          max={35}
-                          value={subtitleHeight}
-                          onChange={(e) => setSubtitleHeight(Number(e.target.value))}
-                          className="w-full accent-cyan-500 cursor-pointer"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="py-8 text-center text-xs text-slate-400 dark:text-zinc-500 bg-slate-50 dark:bg-zinc-800/20 rounded-xl border border-dashed border-slate-200 dark:border-zinc-800">
-                    မြန်မာစာတန်းထိုး ပိတ်ထားပါသည် (ဖွင့်ရန် အပေါ်ရှိ ON နှိပ်ပါ)
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* TAB 3: LOGO ONLY (When logo is clicked, preview + logo settings only, everything else hidden) */}
-            {activeTab === 'logo' && (
-              <div className="space-y-4 animate-fade-in">
-                <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
-                  <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold text-xs">
-                      <Shield className="w-3.5 h-3.5" />
-                    </span>
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
-                      Logo Settings
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleResetLogo}
-                      title="Reset Logo to default"
-                      className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-indigo-400 hover:bg-indigo-100/50 dark:hover:bg-indigo-900/30 transition-all flex items-center gap-1"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>Reset Logo</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEnableLogo(!enableLogo)}
-                      className={`text-xs font-bold px-3 py-1 rounded-lg transition-all ${enableLogo
-                        ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm'
-                        : 'bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300'
-                        }`}
-                    >
-                      {enableLogo ? '✓ ON' : 'OFF'}
-                    </button>
-                  </div>
-                </div>
-
-                {enableLogo ? (
-                  <div className="space-y-2">
-                    {/* Logo Image Upload / Preview */}
-                    {logoUrl ? (
-                      <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/60 border border-slate-200 dark:border-zinc-700">
-                        <div className="flex items-center gap-3">
-                          <img src={logoUrl} alt="Logo" className="w-10 h-10 object-contain rounded-lg bg-black/40 p-1 border border-zinc-700" />
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[200px]">{logoFile?.name || 'Uploaded Logo'}</p>
-                            <p className="text-[10px] text-emerald-500 font-medium">✓ Active on Canvas</p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleRemoveLogo}
-                          className="text-xs font-bold text-rose-500 hover:underline px-2 py-1"
-                        >
-                          ဖယ်ရှားမည်
-                        </button>
-                      </div>
-                    ) : (
+                    <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => logoInputRef.current?.click()}
-                        className="w-full py-2 border border-dashed border-slate-300 dark:border-zinc-700 rounded-xl text-xs font-bold text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800/60 transition-all flex items-center justify-center gap-2"
+                        onClick={handleResetBlur}
+                        title="Reset Blur to default"
+                        className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-amber-600 dark:text-zinc-400 dark:hover:text-amber-400 hover:bg-amber-100/50 dark:hover:bg-amber-900/30 transition-all flex items-center gap-1"
                       >
-                        <ImageIcon className="w-4 h-4 text-indigo-500" />
-                        <span>+ Channel Logo ပုံတင်ရန် (.png, .jpg, .webp)</span>
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset Blur</span>
                       </button>
-                    )}
-                    <input
-                      ref={logoInputRef}
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={handleLogoUpload}
-                      className="hidden"
-                    />
-
-                    {/* Text Watermark alternative */}
-                    <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold text-slate-600 dark:text-zinc-400">
-                        Watermark:
-                      </label>
-                      <input
-                        type="text"
-                        value={watermarkText}
-                        onChange={(e) => setWatermarkText(e.target.value)}
-                        placeholder="ဥပမာ - Movie Recap / K Recap"
-                        className="w-full px-1 py-1 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
-                      />
-                    </div>
-
-                    {/* 4 Interactive Logo Sliders */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-[10px]">
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>နေရာ အလျား (Position X):</span>
-                          <span className="text-indigo-500 font-mono font-bold">{logoX}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0}
-                          max={90}
-                          value={logoX}
-                          onChange={(e) => setLogoX(Number(e.target.value))}
-                          className="w-full accent-indigo-500 cursor-pointer"
-                        />
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>နေရာ အမြင့် (Position Y):</span>
-                          <span className="text-indigo-500 font-mono font-bold">{logoY}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={0}
-                          max={90}
-                          value={logoY}
-                          onChange={(e) => setLogoY(Number(e.target.value))}
-                          className="w-full accent-indigo-500 cursor-pointer"
-                        />
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>အရွယ်အစား (Scale):</span>
-                          <span className="text-indigo-500 font-mono font-bold">{logoScale}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={4}
-                          max={40}
-                          value={logoScale}
-                          onChange={(e) => setLogoScale(Number(e.target.value))}
-                          className="w-full accent-indigo-500 cursor-pointer"
-                        />
-                      </div>
-
-                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
-                        <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
-                          <span>ကြည်လင်မှု (Opacity):</span>
-                          <span className="text-indigo-500 font-mono font-bold">{logoOpacity}%</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={10}
-                          max={100}
-                          value={logoOpacity}
-                          onChange={(e) => setLogoOpacity(Number(e.target.value))}
-                          className="w-full accent-indigo-500 cursor-pointer"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="py-8 text-center text-xs text-slate-400 dark:text-zinc-500 bg-slate-50 dark:bg-zinc-800/20 rounded-xl border border-dashed border-slate-200 dark:border-zinc-800">
-                    Channel Logo / Watermark ပိတ်ထားပါသည် (ဖွင့်ရန် အပေါ်ရှိ ON နှိပ်ပါ)
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* TAB 4: SETUP (Video Source, Quick Presets, Voice & Ratio) */}
-            {activeTab === 'setup' && (
-              <div className="space-y-4 animate-fade-in">
-                {/* 1. Video Source Input */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800 dark:text-zinc-200">
-                      ဗီဒီယို ဖိုင်တင်ရန် သို့မဟုတ် Link ထည့်ရန်:
-                    </span>
-                    {hasVideo && (
-                      <span className="text-[11px] text-emerald-500 font-bold flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> ဗီဒီယို ရရှိပြီးပါပြီ
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Mode Selector */}
-                  <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700/60">
-                    <button
-                      type="button"
-                      onClick={() => setInputMode('upload')}
-                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${inputMode === 'upload'
-                        ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow-sm'
-                        : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
-                        }`}
-                    >
-                      <Upload className="w-3.5 h-3.5 text-indigo-500" />
-                      <span>Video File Upload</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setInputMode('url')}
-                      className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${inputMode === 'url'
-                        ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow-sm'
-                        : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
-                        }`}
-                    >
-                      <Zap className="w-3.5 h-3.5 text-purple-500" />
-                      <span>Link / URL</span>
-                    </button>
-                  </div>
-
-                  {inputMode === 'upload' ? (
-                    file ? (
-                      <div className="rounded-xl bg-indigo-50/50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/20 p-3 flex items-center justify-between">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
-                            <Video className="w-4 h-4" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{file.name}</p>
-                            <p className="text-[10px] text-slate-400 dark:text-zinc-400">
-                              {(file.size / (1024 * 1024)).toFixed(1)} MB • {formatTimeSimple(previewDuration)}
-                            </p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleReset}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all shrink-0"
-                          title="ဖျက်မည်"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          setIsDragging(true);
-                        }}
-                        onDragLeave={() => setIsDragging(false)}
-                        onDrop={handleDrop}
-                        onClick={() => fileInputRef.current?.click()}
-                        className={`rounded-xl border-2 border-dashed p-4 text-center cursor-pointer transition-all ${isDragging
-                          ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-500/10'
-                          : 'border-slate-200 dark:border-zinc-700/80 hover:border-indigo-400 hover:bg-slate-50 dark:hover:bg-zinc-800/40'
+                      <button
+                        type="button"
+                        onClick={() => setEnableBlur(!enableBlur)}
+                        className={`text-xs font-bold px-3 py-1 rounded-lg transition-all ${enableBlur
+                          ? 'bg-amber-500 hover:bg-amber-400 text-white shadow-sm'
+                          : 'bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300'
                           }`}
                       >
-                        <Upload className="w-5 h-5 mx-auto text-indigo-500 mb-1" />
-                        <p className="text-xs font-bold text-slate-800 dark:text-zinc-200">
-                          English ဗီဒီယိုဖိုင် ရွေးချယ်ပါ သို့မဟုတ် ဆွဲထည့်ပါ
-                        </p>
-                        <p className="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5">
-                          MP4, MOV, WebM, MKV (အများဆုံး 500MB)
-                        </p>
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="video/*,.mp4,.mov,.mkv,.webm"
-                          onChange={handleInputChange}
-                          className="hidden"
-                        />
+                        {enableBlur ? '✓ ON' : 'OFF'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {enableBlur ? (
+                    <div className="space-y-3.5">
+
+
+                      {/* 4 Interactive Sliders */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-[11px]">
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>နေရာ အမြင့် (Vertical Position Y):</span>
+                            <span className="text-amber-500 font-mono font-bold">{blurPosition}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={8}
+                            max={96}
+                            value={blurPosition}
+                            onChange={(e) => setBlurPosition(Number(e.target.value))}
+                            className="w-full accent-amber-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>အထူ (Thickness / Height):</span>
+                            <span className="text-amber-500 font-mono font-bold">{blurThickness}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={2}
+                            max={45}
+                            value={blurThickness}
+                            onChange={(e) => setBlurThickness(Number(e.target.value))}
+                            className="w-full accent-amber-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>အကျယ် (Width):</span>
+                            <span className="text-amber-500 font-mono font-bold">{blurWidth}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={20}
+                            max={100}
+                            value={blurWidth}
+                            onChange={(e) => setBlurWidth(Number(e.target.value))}
+                            className="w-full accent-amber-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>ဝေဝါးမှုအား (Blur Intensity):</span>
+                            <span className="text-amber-500 font-mono font-bold">{blurIntensity}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={2}
+                            max={100}
+                            value={blurIntensity}
+                            onChange={(e) => setBlurIntensity(Number(e.target.value))}
+                            className="w-full accent-amber-500 cursor-pointer"
+                          />
+                        </div>
                       </div>
-                    )
+
+
+                    </div>
                   ) : (
-                    <div className="space-y-2">
-                      <div className="relative">
-                        <input
-                          type="url"
-                          value={videoUrl}
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            const cleaned = extractCleanUrl(raw);
-                            setVideoUrl(cleaned || raw);
-                          }}
-                          placeholder="YouTube, TikTok သို့မဟုတ် Rednote Link ထည့်ပါ (https://...)"
-                          disabled={isProcessing || isUploading}
-                          className="w-full px-3.5 py-2.5 pr-8 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                        />
-                        {videoUrl && (
-                          <button
-                            type="button"
-                            onClick={() => setVideoUrl('')}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
-                          >
-                            ✕
-                          </button>
-                        )}
-                      </div>
-                      {videoUrl.trim() && !downloadedTempId && (
-                        <button
-                          type="button"
-                          onClick={handleFetchUrlVideo}
-                          disabled={isDownloadingUrl}
-                          className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm"
-                        >
-                          {isDownloadingUrl ? (
-                            <>
-                              <LoadingSpinner size="sm" showLabel={false} />
-                              ဗီဒီယို ရယူနေပါသည်...
-                            </>
-                          ) : (
-                            'ဗီဒီယို ဆွဲယူမည် (Fetch Video)'
-                          )}
-                        </button>
-                      )}
+                    <div className="py-8 text-center text-xs text-slate-400 dark:text-zinc-500 bg-slate-50 dark:bg-zinc-800/20 rounded-xl border border-dashed border-slate-200 dark:border-zinc-800">
+                      Frosted Blur ပိတ်ထားပါသည် (ဖွင့်ရန် အပေါ်ရှိ ON နှိပ်ပါ)
                     </div>
                   )}
+                </div>
+              )}
 
-                  {/* Quick Preset Buttons */}
-                  <div className="pt-2 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1.5 flex-wrap">
-                    {/* Aspect Ratio Selector */}
-                    <div className="space-y-1.5 pt-2  dark:border-zinc-800">
-                      <label className="text-[11px] font-bold text-slate-600 dark:text-zinc-400">
-                        ဗီဒီယို အရွယ်အစား (Aspect Ratio):
-                      </label>
-                      <div className="grid grid-cols-5 gap-1.5">
-                        {[
-                          { id: 'original', label: 'Original' },
-                          { id: '16:9', label: 'YouTube' },
-                          { id: '9:16', label: 'TikTok' },
-                          { id: '1:1', label: 'Square' },
+              {/* TAB 2: TEXT ONLY (When text is clicked, preview + text settings only, everything else hidden) */}
+              {activeTab === 'text' && (
+                <div className="space-y-4 animate-fade-in">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-cyan-500/10 text-cyan-500 flex items-center justify-center font-bold text-xs">
+                        <Type className="w-3.5 h-3.5" />
+                      </span>
+                      <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                        Subtitles Settings
+                      </h2>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleResetSubtitle}
+                        title="Reset Subtitle to default"
+                        className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-cyan-600 dark:text-zinc-400 dark:hover:text-cyan-400 hover:bg-cyan-100/50 dark:hover:bg-cyan-900/30 transition-all flex items-center gap-1"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset Text</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEnableSubtitles(!enableSubtitles)}
+                        className={`text-xs font-bold px-3 py-1 rounded-lg transition-all ${enableSubtitles
+                          ? 'bg-cyan-500 hover:bg-cyan-400 text-white shadow-sm'
+                          : 'bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300'
+                          }`}
+                      >
+                        {enableSubtitles ? '✓ ON' : 'OFF'}
+                      </button>
+                    </div>
+                  </div>
 
-                        ].map((r) => (
+                  {enableSubtitles ? (
+                    <div className="space-y-3.5">
+                      {/* Subtitle Preview Text Input */}
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold text-slate-600 dark:text-zinc-400">
+                          Preview Text:
+                        </label>
+                        <input
+                          type="text"
+                          value={previewSubtitleText}
+                          onChange={(e) => setPreviewSubtitleText(e.target.value)}
+                          placeholder="နမူနာ စာတန်းထိုး စာသား ရိုက်ထည့်ပါ..."
+                          className="w-full px-2 py-1 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
+                        />
+                      </div>
+
+                      {/* Font Family Selector */}
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold text-slate-600 dark:text-zinc-400">
+                          Font Style:
+                        </label>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {[
+                            { id: 'font-akkhayar', label: 'Akkhayar 21' },
+                            { id: 'font-kunheing', label: 'AJ Kunheing' },
+                            { id: 'font-jojar', label: 'Myanmar Jojar' },
+                            { id: 'font-padauk', label: 'Padauk White' },
+                          ].map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setSubtitleStyle(f.id)}
+                              className={`py-1 px-1 rounded-lg border text-center transition-all ${subtitleStyle === f.id
+                                ? 'border-cyan-500 bg-cyan-500 text-white font-bold shadow-sm'
+                                : 'border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 text-[11px] bg-slate-50 dark:bg-zinc-800/40'
+                                }`}
+                            >
+                              <span className="block truncate">{f.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Subtitle Background Color Picker */}
+                      <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60 space-y-2.5 text-[11px]">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-700 dark:text-zinc-300">
+                            စာသားနောက်ခံ အရောင် (Background Color):
+                          </span>
                           <button
-                            key={r.id}
                             type="button"
-                            onClick={() => handleRatioSelect(r.id)}
-                            className={`py-1.5 px-1 rounded-xl border text-[11px] font-bold transition-all text-center truncate ${selectedRatio === r.id
-                              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                              : 'border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:border-slate-300 bg-slate-50 dark:bg-zinc-800/40'
+                            onClick={() => setSubtitleBgEnabled(!subtitleBgEnabled)}
+                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-md transition-all ${subtitleBgEnabled
+                              ? 'bg-cyan-500 text-white shadow-sm'
+                              : 'bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300'
                               }`}
                           >
-                            {r.label}
+                            {subtitleBgEnabled ? '✓ ON' : 'OFF'}
                           </button>
-                        ))}
+                        </div>
+
+                        {subtitleBgEnabled && (
+                          <div className="space-y-2.5 pt-1">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {[
+                                { hex: '#000000', label: 'Black' },
+                                { hex: '#1e1b4b', label: 'Deep Indigo' },
+                                { hex: '#7f1d1d', label: 'Crimson' },
+                                { hex: '#78350f', label: 'Amber Dark' },
+                                { hex: '#064e3b', label: 'Emerald' },
+                                { hex: '#ffffff', label: 'White' },
+                              ].map((c) => (
+                                <button
+                                  key={c.hex}
+                                  type="button"
+                                  onClick={() => setSubtitleBgColor(c.hex)}
+                                  title={c.label}
+                                  style={{ backgroundColor: c.hex }}
+                                  className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${subtitleBgColor.toLowerCase() === c.hex
+                                    ? 'border-cyan-400 ring-2 ring-cyan-400/40 scale-110'
+                                    : 'border-slate-300 dark:border-zinc-600'
+                                    }`}
+                                />
+                              ))}
+
+                              <label
+                                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 cursor-pointer hover:border-cyan-500 transition-colors"
+                                title="စိတ်ကြိုက်အရောင် ရွေးရန်"
+                              >
+                                <input
+                                  type="color"
+                                  value={subtitleBgColor}
+                                  onChange={(e) => setSubtitleBgColor(e.target.value)}
+                                  className="w-5 h-5 rounded cursor-pointer border-0 p-0 bg-transparent"
+                                />
+                                <span className="font-mono text-[10px] text-slate-600 dark:text-zinc-300 uppercase">
+                                  {subtitleBgColor}
+                                </span>
+                              </label>
+                            </div>
+
+                            <div>
+                              <div className="flex justify-between font-bold text-slate-600 dark:text-zinc-400 mb-1">
+                                <span>နောက်ခံ အလင်းပိတ်နှုန်း (Opacity):</span>
+                                <span className="text-cyan-500 font-mono font-bold">{subtitleBgOpacity}%</span>
+                              </div>
+                              <input
+                                type="range"
+                                min={15}
+                                max={100}
+                                value={subtitleBgOpacity}
+                                onChange={(e) => setSubtitleBgOpacity(Number(e.target.value))}
+                                className="w-full accent-cyan-500 cursor-pointer"
+                              />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 4 Interactive Position & Size Sliders */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-[11px]">
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>Position X:</span>
+                            <span className="text-cyan-500 font-mono font-bold">{subtitleX}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={10}
+                            max={90}
+                            value={subtitleX}
+                            onChange={(e) => setSubtitleX(Number(e.target.value))}
+                            className="w-full accent-cyan-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>Position Y:</span>
+                            <span className="text-cyan-500 font-mono font-bold">{subtitleY}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={10}
+                            max={95}
+                            value={subtitleY}
+                            onChange={(e) => setSubtitleY(Number(e.target.value))}
+                            className="w-full accent-cyan-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>စာတန်း အကျယ် (Width):</span>
+                            <span className="text-cyan-500 font-mono font-bold">{subtitleWidth}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={20}
+                            max={95}
+                            value={subtitleWidth}
+                            onChange={(e) => setSubtitleWidth(Number(e.target.value))}
+                            className="w-full accent-cyan-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>စာတန်း အမြင့် (Height):</span>
+                            <span className="text-cyan-500 font-mono font-bold">{subtitleHeight}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={6}
+                            max={35}
+                            value={subtitleHeight}
+                            onChange={(e) => setSubtitleHeight(Number(e.target.value))}
+                            className="w-full accent-cyan-500 cursor-pointer"
+                          />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-
-
-                {/* 2. Voiceover & Speed Selection */}
-                <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-zinc-800">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800 dark:text-zinc-200">
-                      ဇာတ်လမ်းပြော အသံနှင့် အမြန်နှုန်း:
-                    </span>
-                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-zinc-800 text-[10px] font-bold">
-                      <button
-                        type="button"
-                        onClick={() => setVoiceMode('preset')}
-                        className={`px-2 py-0.5 rounded-md transition-all ${voiceMode === 'preset' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'}`}
-                      >
-                        AI အသံများ
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setVoiceMode('custom-sample')}
-                        className={`px-2 py-0.5 rounded-md transition-all ${voiceMode === 'custom-sample' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'}`}
-                      >
-                        Voice Clone
-                      </button>
-                    </div>
-                  </div>
-
-                  {voiceMode === 'preset' ? (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {[
-                        { id: 'my-MM-KingBurma', name: 'Kyaw Kyaw', mmName: 'ကျော်ကျော်', tag: 'TikTok Pro' },
-                        { id: 'my-MM-ThihaNeural', name: 'Thiha', mmName: 'သီဟ', tag: 'Classic Narrator' },
-                        { id: 'my-MM-ZawNeural', name: 'Zaw', mmName: 'ဇော်', tag: 'Baritone' },
-                        { id: 'my-MM-WunnaNeural', name: 'Min Khant', mmName: 'မင်းခန့်', tag: 'Youth' },
-                        { id: 'gemini-charon', name: 'Charon', mmName: 'ရှာရွန်', tag: 'Gemini Cinematic' },
-                        { id: 'gemini-puck', name: 'Puck', mmName: 'ပပ်ခ်', tag: 'Gemini Energy' },
-                        { id: 'gemini-fenrir', name: 'Fenrir', mmName: 'ဖင်းရီယာ', tag: 'Gemini Deep' },
-                        { id: 'gemini-orus', name: 'Orus', mmName: 'အိုးရပ်စ်', tag: 'Gemini Epic' },
-                        { id: 'gemini-aoede', name: 'Aoede', mmName: 'အာအိုးဒီ', tag: 'Gemini Smooth' },
-                      ].map((v) => (
-                        <div
-                          key={v.id}
-                          onClick={() => !isProcessing && !isUploading && setSelectedVoice(v.id)}
-                          className={`p-2 rounded-xl border text-left transition-all cursor-pointer relative ${selectedVoice === v.id
-                            ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/10 ring-2 ring-indigo-500/20 shadow-sm'
-                            : 'border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 bg-slate-50/40 dark:bg-zinc-800/20'
-                            }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-xs text-slate-900 dark:text-white truncate">
-                              {v.mmName}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={(e) => handlePlayVoiceSample(e, v.id)}
-                              className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-0.5 transition-all ${sampleAudioPlaying === v.id
-                                ? 'bg-indigo-600 text-white animate-pulse'
-                                : 'bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-zinc-300 hover:bg-indigo-600 hover:text-white'
-                                }`}
-                              title="နမူနာအသံ နားထောင်မည်"
-                            >
-                              <Volume2 className="w-2.5 h-2.5" />
-                              <span>{sampleAudioPlaying === v.id ? 'Stop' : sampleAudioLoading === v.id ? '...' : 'Play'}</span>
-                            </button>
-                          </div>
-                          <p className="text-[6px] text-indigo-600 dark:text-indigo-400 font-semibold mt-1 truncate">{v.tag}</p>
-                        </div>
-                      ))}
-                    </div>
                   ) : (
-                    <div className="p-3 rounded-xl border border-purple-500/30 bg-purple-50/30 dark:bg-purple-950/20 space-y-2">
-                      {voiceSampleFile ? (
-                        <div className="flex items-center justify-between p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-purple-200 dark:border-purple-800">
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">🎵 {voiceSampleFile.name}</p>
-                            <p className="text-[10px] text-purple-600 dark:text-purple-400">✓ Voice Sample Activated</p>
+                    <div className="py-8 text-center text-xs text-slate-400 dark:text-zinc-500 bg-slate-50 dark:bg-zinc-800/20 rounded-xl border border-dashed border-slate-200 dark:border-zinc-800">
+                      မြန်မာစာတန်းထိုး ပိတ်ထားပါသည် (ဖွင့်ရန် အပေါ်ရှိ ON နှိပ်ပါ)
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 3: LOGO ONLY (When logo is clicked, preview + logo settings only, everything else hidden) */}
+              {activeTab === 'logo' && (
+                <div className="space-y-4 animate-fade-in">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
+                    <div className="flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold text-xs">
+                        <Shield className="w-3.5 h-3.5" />
+                      </span>
+                      <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                        Logo Settings
+                      </h2>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleResetLogo}
+                        title="Reset Logo to default"
+                        className="px-2.5 py-1 rounded-lg text-[10px] font-bold text-slate-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-indigo-400 hover:bg-indigo-100/50 dark:hover:bg-indigo-900/30 transition-all flex items-center gap-1"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset Logo</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEnableLogo(!enableLogo)}
+                        className={`text-xs font-bold px-3 py-1 rounded-lg transition-all ${enableLogo
+                          ? 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm'
+                          : 'bg-slate-200 dark:bg-zinc-700 text-slate-600 dark:text-zinc-300'
+                          }`}
+                      >
+                        {enableLogo ? '✓ ON' : 'OFF'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {enableLogo ? (
+                    <div className="space-y-2">
+                      {/* Logo Image Upload / Preview */}
+                      {logoUrl ? (
+                        <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/60 border border-slate-200 dark:border-zinc-700">
+                          <div className="flex items-center gap-3">
+                            <img src={logoUrl} alt="Logo" className="w-10 h-10 object-contain rounded-lg bg-black/40 p-1 border border-zinc-700" />
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[200px]">{logoFile?.name || 'Uploaded Logo'}</p>
+                              <p className="text-[10px] text-emerald-500 font-medium">✓ Active on Canvas</p>
+                            </div>
                           </div>
                           <button
                             type="button"
-                            onClick={() => {
-                              setVoiceSampleFile(null);
-                              if (voiceSampleUrl) URL.revokeObjectURL(voiceSampleUrl);
-                              setVoiceSampleUrl(null);
-                            }}
-                            className="text-xs font-bold text-rose-500 hover:underline ml-2"
+                            onClick={handleRemoveLogo}
+                            className="text-xs font-bold text-rose-500 hover:underline px-2 py-1"
                           >
-                            ဖျက်မည်
+                            ဖယ်ရှားမည်
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => logoInputRef.current?.click()}
+                          className="w-full py-2 border border-dashed border-slate-300 dark:border-zinc-700 rounded-xl text-xs font-bold text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800/60 transition-all flex items-center justify-center gap-2"
+                        >
+                          <ImageIcon className="w-4 h-4 text-indigo-500" />
+                          <span>+ Channel Logo ပုံတင်ရန် (.png, .jpg, .webp)</span>
+                        </button>
+                      )}
+                      <input
+                        ref={logoInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleLogoUpload}
+                        className="hidden"
+                      />
+
+                      {/* Text Watermark alternative */}
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] font-bold text-slate-600 dark:text-zinc-400">
+                          Watermark:
+                        </label>
+                        <input
+                          type="text"
+                          value={watermarkText}
+                          onChange={(e) => setWatermarkText(e.target.value)}
+                          placeholder="ဥပမာ - Movie Recap / K Recap"
+                          className="w-full px-1 py-1 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white"
+                        />
+                      </div>
+
+                      {/* 4 Interactive Logo Sliders */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-[10px]">
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>နေရာ အလျား (Position X):</span>
+                            <span className="text-indigo-500 font-mono font-bold">{logoX}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={90}
+                            value={logoX}
+                            onChange={(e) => setLogoX(Number(e.target.value))}
+                            className="w-full accent-indigo-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>နေရာ အမြင့် (Position Y):</span>
+                            <span className="text-indigo-500 font-mono font-bold">{logoY}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={90}
+                            value={logoY}
+                            onChange={(e) => setLogoY(Number(e.target.value))}
+                            className="w-full accent-indigo-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>အရွယ်အစား (Scale):</span>
+                            <span className="text-indigo-500 font-mono font-bold">{logoScale}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={4}
+                            max={40}
+                            value={logoScale}
+                            onChange={(e) => setLogoScale(Number(e.target.value))}
+                            className="w-full accent-indigo-500 cursor-pointer"
+                          />
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/40 border border-slate-200 dark:border-zinc-700/60">
+                          <div className="flex justify-between font-bold text-slate-700 dark:text-zinc-300 mb-1.5">
+                            <span>ကြည်လင်မှု (Opacity):</span>
+                            <span className="text-indigo-500 font-mono font-bold">{logoOpacity}%</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={10}
+                            max={100}
+                            value={logoOpacity}
+                            onChange={(e) => setLogoOpacity(Number(e.target.value))}
+                            className="w-full accent-indigo-500 cursor-pointer"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center text-xs text-slate-400 dark:text-zinc-500 bg-slate-50 dark:bg-zinc-800/20 rounded-xl border border-dashed border-slate-200 dark:border-zinc-800">
+                      Channel Logo / Watermark ပိတ်ထားပါသည် (ဖွင့်ရန် အပေါ်ရှိ ON နှိပ်ပါ)
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 4: SETUP (Video Source, Quick Presets, Voice & Ratio) */}
+              {activeTab === 'setup' && (
+                <div className="space-y-4 animate-fade-in">
+                  {/* 1. Video Source Input */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-800 dark:text-zinc-200">
+                        ဗီဒီယို ဖိုင်တင်ရန် သို့မဟုတ် Link ထည့်ရန်:
+                      </span>
+                      {hasVideo && (
+                        <span className="text-[11px] text-emerald-500 font-bold flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5" /> ဗီဒီယို ရရှိပြီးပါပြီ
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Mode Selector */}
+                    <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700/60">
+                      <button
+                        type="button"
+                        onClick={() => setInputMode('upload')}
+                        className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${inputMode === 'upload'
+                          ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow-sm'
+                          : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                          }`}
+                      >
+                        <Upload className="w-3.5 h-3.5 text-indigo-500" />
+                        <span>Video File Upload</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInputMode('url')}
+                        className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 ${inputMode === 'url'
+                          ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow-sm'
+                          : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
+                          }`}
+                      >
+                        <Zap className="w-3.5 h-3.5 text-purple-500" />
+                        <span>Link / URL</span>
+                      </button>
+                    </div>
+
+                    {inputMode === 'upload' ? (
+                      file ? (
+                        <div className="rounded-xl bg-indigo-50/50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/20 p-3 flex items-center justify-between">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                              <Video className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{file.name}</p>
+                              <p className="text-[10px] text-slate-400 dark:text-zinc-400">
+                                {(file.size / (1024 * 1024)).toFixed(1)} MB • {formatTimeSimple(previewDuration)}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleReset}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all shrink-0"
+                            title="ဖျက်မည်"
+                          >
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       ) : (
                         <div
-                          onClick={() => voiceSampleInputRef.current?.click()}
-                          className="border border-dashed border-purple-300 dark:border-purple-800 rounded-xl p-2 text-center cursor-pointer hover:bg-purple-100/40 dark:hover:bg-purple-900/20 transition-all"
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setIsDragging(true);
+                          }}
+                          onDragLeave={() => setIsDragging(false)}
+                          onDrop={handleDrop}
+                          onClick={() => fileInputRef.current?.click()}
+                          className={`rounded-xl border-2 border-dashed p-4 text-center cursor-pointer transition-all ${isDragging
+                            ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-500/10'
+                            : 'border-slate-200 dark:border-zinc-700/80 hover:border-indigo-400 hover:bg-slate-50 dark:hover:bg-zinc-800/40'
+                            }`}
                         >
-                          <p className="text-xs font-bold text-purple-900 dark:text-purple-200">
-                            🎧(MP3/WAV) ထည့်သွင်းပါ
+                          <Upload className="w-5 h-5 mx-auto text-indigo-500 mb-1" />
+                          <p className="text-xs font-bold text-slate-800 dark:text-zinc-200">
+                            English ဗီဒီယိုဖိုင် ရွေးချယ်ပါ သို့မဟုတ် ဆွဲထည့်ပါ
                           </p>
-                          <p className="text-[10px] text-purple-600 dark:text-purple-400 mt-0.5">
-                            ၅ စက္ကန့်မှ ၁ မိနစ်အတွင်း ကြည်လင်သော အသံဖိုင်
+                          <p className="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5">
+                            MP4, MOV, WebM, MKV (အများဆုံး 500MB)
                           </p>
                           <input
-                            ref={voiceSampleInputRef}
+                            ref={fileInputRef}
                             type="file"
-                            accept="audio/*,.mp3,.wav,.m4a,.ogg"
-                            onChange={(e) => {
-                              if (e.target.files?.[0]) handleVoiceSampleSelect(e.target.files[0]);
-                            }}
+                            accept="video/*,.mp4,.mov,.mkv,.webm"
+                            onChange={handleInputChange}
                             className="hidden"
                           />
                         </div>
-                      )}
-                    </div>
-                  )}
+                      )
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="relative">
+                          <input
+                            type="url"
+                            value={videoUrl}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              const cleaned = extractCleanUrl(raw);
+                              setVideoUrl(cleaned || raw);
+                            }}
+                            placeholder="YouTube, TikTok သို့မဟုတ် Rednote Link ထည့်ပါ (https://...)"
+                            disabled={isProcessing || isUploading}
+                            className="w-full px-3.5 py-2.5 pr-8 rounded-xl bg-slate-50 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          />
+                          {videoUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setVideoUrl('')}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </div>
+                        {videoUrl.trim() && !downloadedTempId && (
+                          <button
+                            type="button"
+                            onClick={handleFetchUrlVideo}
+                            disabled={isDownloadingUrl}
+                            className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                          >
+                            {isDownloadingUrl ? (
+                              <>
+                                <LoadingSpinner size="sm" showLabel={false} />
+                                ဗီဒီယို ရယူနေပါသည်...
+                              </>
+                            ) : (
+                              'ဗီဒီယို ဆွဲယူမည် (Fetch Video)'
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    )}
 
-                  {/* Speed Selector */}
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-zinc-800 text-xs">
-                    <span className="font-bold text-slate-600 dark:text-zinc-400 text-[11px]">အမြန်နှုန်း:</span>
-                    <div className="flex items-center gap-1">
-                      {[
-                        { value: '+0%', label: '1.0x' },
-                        { value: '+25%', label: '1.25x' },
-                        { value: '+35%', label: '1.35x' },
-                        { value: '+55%', label: '1.55x' },
-                      ].map((s) => (
-                        <button
-                          key={s.value}
-                          type="button"
-                          onClick={() => setSelectedSpeed(s.value)}
-                          className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all ${selectedSpeed === s.value
-                            ? 'bg-indigo-600 text-white shadow-sm'
-                            : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 hover:bg-slate-200'
-                            }`}
-                        >
-                          {s.label}
-                        </button>
-                      ))}
+                    {/* Quick Preset Buttons */}
+                    <div className="pt-2 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-1.5 flex-wrap">
+                      {/* Aspect Ratio Selector */}
+                      <div className="space-y-1.5 pt-2  dark:border-zinc-800">
+                        <label className="text-[11px] font-bold text-slate-600 dark:text-zinc-400">
+                          ဗီဒီယို အရွယ်အစား (Aspect Ratio):
+                        </label>
+                        <div className="grid grid-cols-5 gap-1.5">
+                          {[
+                            { id: 'original', label: 'Original' },
+                            { id: '16:9', label: 'YouTube' },
+                            { id: '9:16', label: 'TikTok' },
+                            { id: '1:1', label: 'Square' },
+
+                          ].map((r) => (
+                            <button
+                              key={r.id}
+                              type="button"
+                              onClick={() => handleRatioSelect(r.id)}
+                              className={`py-1.5 px-1 rounded-xl border text-[11px] font-bold transition-all text-center truncate ${selectedRatio === r.id
+                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                                : 'border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400 hover:border-slate-300 bg-slate-50 dark:bg-zinc-800/40'
+                                }`}
+                            >
+                              {r.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </div>
 
+
+                  {/* 2. Voiceover & Speed Selection */}
+                  <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-zinc-800">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold text-slate-800 dark:text-zinc-200">
+                          ဇာတ်လမ်းပြော အသံနှင့် အမြန်နှုန်း:
+                        </span>
+                        <VoxCPMStatusPill compact />
+                      </div>
+                      <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-zinc-800 text-[10px] font-bold">
+                        <button
+                          type="button"
+                          onClick={() => setVoiceMode('preset')}
+                          className={`px-2 py-0.5 rounded-md transition-all ${voiceMode === 'preset' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'}`}
+                        >
+                          AI အသံများ
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setVoiceMode('custom-sample')}
+                          className={`px-2 py-0.5 rounded-md transition-all ${voiceMode === 'custom-sample' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'}`}
+                        >
+                          Voice Clone
+                        </button>
+                      </div>
+                    </div>
+
+                    {voiceMode === 'preset' ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {[
+                          { id: 'my-MM-KingBurma', name: 'Kyaw Kyaw', mmName: 'ကျော်ကျော်', tag: 'TikTok Pro' },
+                          { id: 'my-MM-ThihaNeural', name: 'Thiha', mmName: 'သီဟ', tag: 'Classic Narrator' },
+                          { id: 'my-MM-ZawNeural', name: 'Zaw', mmName: 'ဇော်', tag: 'Baritone' },
+                          { id: 'my-MM-WunnaNeural', name: 'Min Khant', mmName: 'မင်းခန့်', tag: 'Youth' },
+                          { id: 'gemini-charon', name: 'Charon', mmName: 'ရှာရွန်', tag: 'Gemini Cinematic' },
+                          { id: 'gemini-puck', name: 'Puck', mmName: 'ပပ်ခ်', tag: 'Gemini Energy' },
+                          { id: 'gemini-fenrir', name: 'Fenrir', mmName: 'ဖင်းရီယာ', tag: 'Gemini Deep' },
+                          { id: 'gemini-orus', name: 'Orus', mmName: 'အိုးရပ်စ်', tag: 'Gemini Epic' },
+                          { id: 'gemini-aoede', name: 'Aoede', mmName: 'အာအိုးဒီ', tag: 'Gemini Smooth' },
+                        ].map((v) => (
+                          <div
+                            key={v.id}
+                            onClick={() => !isProcessing && !isUploading && setSelectedVoice(v.id)}
+                            className={`p-2 rounded-xl border text-left transition-all cursor-pointer relative ${selectedVoice === v.id
+                              ? 'border-indigo-500 bg-indigo-50/70 dark:bg-indigo-500/10 ring-2 ring-indigo-500/20 shadow-sm'
+                              : 'border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 bg-slate-50/40 dark:bg-zinc-800/20'
+                              }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                                {v.mmName}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => handlePlayVoiceSample(e, v.id)}
+                                className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-0.5 transition-all ${sampleAudioPlaying === v.id
+                                  ? 'bg-indigo-600 text-white animate-pulse'
+                                  : 'bg-slate-200 dark:bg-zinc-700 text-slate-700 dark:text-zinc-300 hover:bg-indigo-600 hover:text-white'
+                                  }`}
+                                title="နမူနာအသံ နားထောင်မည်"
+                              >
+                                <Volume2 className="w-2.5 h-2.5" />
+                                <span>{sampleAudioPlaying === v.id ? 'Stop' : sampleAudioLoading === v.id ? '...' : 'Play'}</span>
+                              </button>
+                            </div>
+                            <p className="text-[6px] text-indigo-600 dark:text-indigo-400 font-semibold mt-1 truncate">{v.tag}</p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-3 rounded-xl border border-purple-500/30 bg-purple-50/30 dark:bg-purple-950/20 space-y-2">
+                        {voiceSampleFile ? (
+                          <div className="flex items-center justify-between p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-purple-200 dark:border-purple-800">
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">🎵 {voiceSampleFile.name}</p>
+                              <p className="text-[10px] text-purple-600 dark:text-purple-400">✓ Voice Sample Activated</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setVoiceSampleFile(null);
+                                if (voiceSampleUrl) URL.revokeObjectURL(voiceSampleUrl);
+                                setVoiceSampleUrl(null);
+                              }}
+                              className="text-xs font-bold text-rose-500 hover:underline ml-2"
+                            >
+                              ဖျက်မည်
+                            </button>
+                          </div>
+                        ) : (
+                          <div
+                            onClick={() => voiceSampleInputRef.current?.click()}
+                            className="border border-dashed border-purple-300 dark:border-purple-800 rounded-xl p-2 text-center cursor-pointer hover:bg-purple-100/40 dark:hover:bg-purple-900/20 transition-all"
+                          >
+                            <p className="text-xs font-bold text-purple-900 dark:text-purple-200">
+                              🎧(MP3/WAV) ထည့်သွင်းပါ
+                            </p>
+                            <p className="text-[10px] text-purple-600 dark:text-purple-400 mt-0.5">
+                              ၅ စက္ကန့်မှ ၁ မိနစ်အတွင်း ကြည်လင်သော အသံဖိုင်
+                            </p>
+                            <input
+                              ref={voiceSampleInputRef}
+                              type="file"
+                              accept="audio/*,.mp3,.wav,.m4a,.ogg"
+                              onChange={(e) => {
+                                if (e.target.files?.[0]) handleVoiceSampleSelect(e.target.files[0]);
+                              }}
+                              className="hidden"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Speed Selector */}
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-zinc-800 text-xs">
+                      <span className="font-bold text-slate-600 dark:text-zinc-400 text-[11px]">အမြန်နှုန်း:</span>
+                      <div className="flex items-center gap-1">
+                        {[
+                          { value: '+0%', label: '1.0x' },
+                          { value: '+25%', label: '1.25x' },
+                          { value: '+35%', label: '1.35x' },
+                          { value: '+55%', label: '1.55x' },
+                        ].map((s) => (
+                          <button
+                            key={s.value}
+                            type="button"
+                            onClick={() => setSelectedSpeed(s.value)}
+                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all ${selectedSpeed === s.value
+                              ? 'bg-indigo-600 text-white shadow-sm'
+                              : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 hover:bg-slate-200'
+                              }`}
+                          >
+                            {s.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
 
             {/* ACTION GENERATE BUTTON (Desktop) */}
-          <button
-            type="button"
-            onClick={handleStart}
-            disabled={!hasVideo || isProcessing || isUploading || !serverStatus?.online}
-            className={`hidden lg:block w-full py-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 shadow-xl ${!hasVideo || isProcessing || isUploading || !serverStatus?.online
-              ? 'bg-slate-200 dark:bg-zinc-800 text-slate-400 dark:text-zinc-600 cursor-not-allowed shadow-none'
-              : 'bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-indigo-500/30 active:scale-[0.99]'
-              }`}
-          >
-            {isUploading ? (
-              <span className="flex items-center justify-center gap-2">
-                <LoadingSpinner size="sm" showLabel={false} />
-                {uploadProgress >= 100 ? 'Starting Pipeline...' : `Uploading Video (${uploadProgress}%)...`}
-              </span>
-            ) : isProcessing ? (
-              <span className="flex items-center justify-center gap-2">
-                <LoadingSpinner size="sm" showLabel={false} />
-                Generating Recap Video...
-              </span>
-            ) : (
-              'Generate One Click Recap (15 CR)'
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={handleStart}
+              disabled={!hasVideo || isProcessing || isUploading || !serverStatus?.online}
+              className={`hidden lg:block w-full py-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 shadow-xl ${!hasVideo || isProcessing || isUploading || !serverStatus?.online
+                ? 'bg-slate-200 dark:bg-zinc-800 text-slate-400 dark:text-zinc-600 cursor-not-allowed shadow-none'
+                : 'bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-500 hover:to-purple-500 text-white shadow-indigo-500/30 active:scale-[0.99]'
+                }`}
+            >
+              {isUploading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <LoadingSpinner size="sm" showLabel={false} />
+                  {uploadProgress >= 100 ? 'Starting Pipeline...' : `Uploading Video (${uploadProgress}%)...`}
+                </span>
+              ) : isProcessing ? (
+                <span className="flex items-center justify-center gap-2">
+                  <LoadingSpinner size="sm" showLabel={false} />
+                  Generating Recap Video...
+                </span>
+              ) : (
+                'Generate One Click Recap (15 CR)'
+              )}
+            </button>
           </div>
 
           {/* RIGHT COLUMN (ON PC: Right side sticky | ON MOBILE: At the very top sticky) */}
@@ -2222,18 +2235,18 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                             style={
                               subtitleBgEnabled
                                 ? {
-                                    backgroundColor: (() => {
-                                      const clean = subtitleBgColor.replace('#', '');
-                                      const r = parseInt(clean.slice(0, 2), 16) || 0;
-                                      const g = parseInt(clean.slice(2, 4), 16) || 0;
-                                      const b = parseInt(clean.slice(4, 6), 16) || 0;
-                                      return `rgba(${r}, ${g}, ${b}, ${subtitleBgOpacity / 100})`;
-                                    })(),
-                                    padding: '4px 12px',
-                                    borderRadius: '10px',
-                                    boxDecorationBreak: 'clone',
-                                    WebkitBoxDecorationBreak: 'clone',
-                                  }
+                                  backgroundColor: (() => {
+                                    const clean = subtitleBgColor.replace('#', '');
+                                    const r = parseInt(clean.slice(0, 2), 16) || 0;
+                                    const g = parseInt(clean.slice(2, 4), 16) || 0;
+                                    const b = parseInt(clean.slice(4, 6), 16) || 0;
+                                    return `rgba(${r}, ${g}, ${b}, ${subtitleBgOpacity / 100})`;
+                                  })(),
+                                  padding: '4px 12px',
+                                  borderRadius: '10px',
+                                  boxDecorationBreak: 'clone',
+                                  WebkitBoxDecorationBreak: 'clone',
+                                }
                                 : undefined
                             }
                           >
@@ -2447,54 +2460,62 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
             </div>
 
             {/* In-Progress Notification & Progress Bar */}
-          {(isUploading || isProcessing || isFailed) && (
-            <div className="p-3.5 rounded-xl border border-indigo-500/20 bg-slate-50 dark:bg-zinc-800/80 shadow-md space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-slate-800 dark:text-zinc-200">
-                  {isUploading ? (
-                    uploadProgress >= 100
-                      ? 'Server သို့ ရောက်ရှိပြီး Pipeline စတင်နေပါပြီ...'
-                      : 'ဗီဒီယို Cloud ပေါ်သို့ တင်ပို့နေပါသည်...'
-                  ) : isProcessing ? (
-                    STEP_LABELS[jobStatus?.step || ''] || jobStatus?.message || 'Processing on AWS...'
-                  ) : (
-                    <span className="text-red-500 flex items-center gap-1 font-bold">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                      လုပ်ဆောင်မှု မအောင်မြင်ပါ
-                    </span>
-                  )}
-                </span>
-                <span className="text-indigo-600 dark:text-indigo-400 font-mono font-bold text-xs">
-                  {isFailed
-                    ? 'Error'
-                    : isUploading
-                      ? `${uploadProgress}%`
-                      : `${Math.max(0, jobStatus?.progress || 0)}%`}
-                </span>
-              </div>
-
-              {isFailed && (jobStatus?.message || jobStatus?.error || error) && (
-                <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-[11px] leading-relaxed break-words font-medium">
-                  {jobStatus?.message || jobStatus?.error || error}
-                </div>
-              )}
-
-              <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-zinc-700 overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${isFailed ? 'bg-red-500 w-full' : 'bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500'
-                    }`}
-                  style={{
-                    width: isFailed
-                      ? '100%'
+            {(isUploading || isProcessing || isFailed) && (
+              <div className="p-3.5 rounded-xl border border-indigo-500/20 bg-slate-50 dark:bg-zinc-800/80 shadow-md space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span className="text-slate-800 dark:text-zinc-200">
+                    {isUploading ? (
+                      uploadProgress >= 100
+                        ? 'Server သို့ ရောက်ရှိပြီး Pipeline စတင်နေပါပြီ...'
+                        : 'ဗီဒီယို Cloud ပေါ်သို့ တင်ပို့နေပါသည်...'
+                    ) : isProcessing ? (
+                      STEP_LABELS[jobStatus?.step || ''] || jobStatus?.message || 'Processing on AWS...'
+                    ) : (
+                      <span className="text-red-500 flex items-center gap-1 font-bold">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        လုပ်ဆောင်မှု မအောင်မြင်ပါ
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-indigo-600 dark:text-indigo-400 font-mono font-bold text-xs">
+                    {isFailed
+                      ? 'Error'
                       : isUploading
-                        ? `${Math.max(4, uploadProgress)}%`
-                        : `${Math.max(5, Math.min(100, jobStatus?.progress || 0))}%`,
-                  }}
-                />
+                        ? `${uploadProgress}%`
+                        : `${Math.max(0, jobStatus?.progress || 0)}%`}
+                  </span>
+                </div>
+
+                {isFailed && (jobStatus?.message || jobStatus?.error || error) && (
+                  <div className="p-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-[11px] leading-relaxed break-words font-medium">
+                    {jobStatus?.message || jobStatus?.error || error}
+                  </div>
+                )}
+
+                <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-zinc-700 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${isFailed ? 'bg-red-500 w-full' : 'bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500'
+                      }`}
+                    style={{
+                      width: isFailed
+                        ? '100%'
+                        : isUploading
+                          ? `${Math.max(4, uploadProgress)}%`
+                          : `${Math.max(5, Math.min(100, jobStatus?.progress || 0))}%`,
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-          )}
+            )}
           </div>
+
+          {jobId && (
+            <SocialPublishCard
+              jobId={jobId}
+              defaultCaption={jobStatus?.hook_title || ''}
+              initialGdriveUrl={jobStatus?.gdrive_url}
+            />
+          )}
         </div>
       )}
 

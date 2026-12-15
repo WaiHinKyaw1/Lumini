@@ -2908,6 +2908,8 @@ def run_oneclick_pipeline(
     intro_hook_text: Optional[str] = None,
     source_lang: str = "auto",
     dubbing_mode: str = "drama_dialogue",
+    gdrive_access_token: Optional[str] = None,
+    gdrive_folder_id: Optional[str] = None,
     *args,
     **kwargs,
 ):
@@ -3069,6 +3071,20 @@ def run_oneclick_pipeline(
             hook_title=hook_title,
         )
 
+        if gdrive_access_token and gdrive_access_token.strip() and output and Path(output).is_file():
+            try:
+                update_job(job_id, step="gdrive_upload", progress=97, message="Saving MP4 to Google Drive...")
+                gd_res = upload_file_to_gdrive(
+                    Path(output),
+                    gdrive_access_token.strip(),
+                    gdrive_folder_id.strip() if gdrive_folder_id else None,
+                    filename=f"KRecap_{job_id}.mp4",
+                )
+                if gd_res.get("web_view_link"):
+                    update_job(job_id, gdrive_url=gd_res["web_view_link"])
+            except Exception as gd_err:
+                print(f"[GDrive] Auto-save failed for {job_id}: {gd_err}")
+
         update_job(job_id, status="completed", progress=100)
 
     except Exception as e:
@@ -3216,6 +3232,8 @@ async def start_job(
     intro_hook_text: Optional[str] = Form(default=None),
     source_lang: str = Form("auto"),
     dubbing_mode: str = Form("drama_dialogue"),
+    gdrive_access_token: Optional[str] = Form(default=None),
+    gdrive_folder_id: Optional[str] = Form(default=None),
 ):
     """Upload video, use pre-downloaded temp_id, or provide YouTube/TikTok URL and start OneClick pipeline."""
     cleanup_old_jobs()
@@ -3363,6 +3381,8 @@ async def start_job(
         intro_hook_text=intro_hook_text,
         source_lang=source_lang,
         dubbing_mode=dubbing_mode,
+        gdrive_access_token=gdrive_access_token,
+        gdrive_folder_id=gdrive_folder_id,
     )
 
     return {
@@ -3653,6 +3673,186 @@ async def get_voice_sample(voice_key: str):
         headers={"Content-Disposition": "inline", "Cache-Control": "public, max-age=86400"}
     )
 
+
+
+# ─────────────────────────── Google Drive & Facebook Page Helpers ───────────────────────────
+
+def upload_file_to_gdrive(
+    file_path: Path,
+    access_token: str,
+    folder_id: Optional[str] = None,
+    filename: Optional[str] = None,
+) -> dict:
+    """Upload a rendered MP4 to Google Drive using Drive v3 resumable upload."""
+    import requests
+
+    headers = {"Authorization": f"Bearer {access_token}"}
+    target_folder_id = (folder_id or "").strip()
+
+    if not target_folder_id:
+        q = "name='K Recap Videos' and mimeType='application/vnd.google-apps.folder' and trashed=false"
+        search_resp = requests.get(
+            "https://www.googleapis.com/drive/v3/files",
+            headers=headers,
+            params={"q": q, "fields": "files(id,name)", "spaces": "drive"},
+            timeout=20,
+        )
+        if not search_resp.ok:
+            raise RuntimeError(f"Drive folder lookup failed ({search_resp.status_code}): {search_resp.text[:250]}")
+        files_found = search_resp.json().get("files", [])
+        if files_found:
+            target_folder_id = files_found[0]["id"]
+        else:
+            create_resp = requests.post(
+                "https://www.googleapis.com/drive/v3/files",
+                headers={**headers, "Content-Type": "application/json"},
+                json={"name": "K Recap Videos", "mimeType": "application/vnd.google-apps.folder"},
+                timeout=20,
+            )
+            if not create_resp.ok:
+                raise RuntimeError(f"Drive folder creation failed ({create_resp.status_code}): {create_resp.text[:250]}")
+            target_folder_id = create_resp.json().get("id", "")
+
+    file_size = file_path.stat().st_size
+    metadata: dict[str, Any] = {"name": filename or file_path.name}
+    if target_folder_id:
+        metadata["parents"] = [target_folder_id]
+
+    init_resp = requests.post(
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,webViewLink",
+        headers={
+            **headers,
+            "Content-Type": "application/json; charset=UTF-8",
+            "X-Upload-Content-Type": "video/mp4",
+            "X-Upload-Content-Length": str(file_size),
+        },
+        json=metadata,
+        timeout=30,
+    )
+    if not init_resp.ok:
+        raise RuntimeError(f"Drive upload init failed ({init_resp.status_code}): {init_resp.text[:250]}")
+
+    upload_url = init_resp.headers.get("Location")
+    if not upload_url:
+        raise RuntimeError("Drive upload did not return a resumable upload Location header.")
+
+    with open(file_path, "rb") as f:
+        put_resp = requests.put(
+            upload_url,
+            data=f,
+            headers={"Content-Type": "video/mp4", "Content-Length": str(file_size)},
+            timeout=600,
+        )
+    if not put_resp.ok:
+        raise RuntimeError(f"Drive file upload failed ({put_resp.status_code}): {put_resp.text[:250]}")
+
+    res_json = put_resp.json()
+    file_id = res_json.get("id", "")
+    web_view_link = res_json.get("webViewLink") or (f"https://drive.google.com/file/d/{file_id}/view" if file_id else "")
+    return {"file_id": file_id, "web_view_link": web_view_link}
+
+
+def publish_video_to_facebook(
+    file_path: Path,
+    page_id: str,
+    page_access_token: str,
+    caption: str = "",
+    scheduled_timestamp: Optional[int] = None,
+) -> dict:
+    """Publish or schedule an MP4 video to a Facebook Page via Graph API v21.0."""
+    import requests
+
+    url = f"https://graph-video.facebook.com/v21.0/{page_id}/videos"
+    data: dict[str, str] = {
+        "access_token": page_access_token,
+        "description": caption or "",
+    }
+    scheduled = bool(scheduled_timestamp and scheduled_timestamp > 0)
+    if scheduled:
+        data["published"] = "false"
+        data["scheduled_publish_time"] = str(int(scheduled_timestamp))
+    else:
+        data["published"] = "true"
+
+    with open(file_path, "rb") as f:
+        resp = requests.post(
+            url,
+            data=data,
+            files={"source": (file_path.name, f, "video/mp4")},
+            timeout=600,
+        )
+
+    res_json = resp.json() if resp.content else {}
+    if not resp.ok or "error" in res_json:
+        err_msg = res_json.get("error", {}).get("message") if isinstance(res_json, dict) else resp.text[:250]
+        raise RuntimeError(f"Facebook Graph API error ({resp.status_code}): {err_msg or resp.text[:250]}")
+
+    return {"video_id": str(res_json.get("id", "")), "scheduled": scheduled}
+
+
+@app.post("/api/oneclick/save-gdrive/{job_id}")
+async def save_gdrive_endpoint(
+    job_id: str,
+    access_token: str = Form(...),
+    folder_id: Optional[str] = Form(default=None),
+):
+    """Upload a completed job's MP4 directly from EC2 to Google Drive."""
+    job = _job_store.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found.")
+    if job.get("status") != "completed":
+        raise HTTPException(status_code=400, detail="Job is not completed yet.")
+
+    output_file = job.get("output_file")
+    if not output_file or not Path(output_file).is_file():
+        raise HTTPException(status_code=404, detail="Output MP4 file not found on server.")
+
+    try:
+        res = await asyncio.to_thread(
+            upload_file_to_gdrive,
+            Path(output_file),
+            access_token.strip(),
+            folder_id.strip() if folder_id else None,
+            f"KRecap_{job_id}.mp4",
+        )
+        if res.get("web_view_link"):
+            update_job(job_id, gdrive_url=res["web_view_link"])
+        return {"success": True, **res}
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+@app.post("/api/oneclick/publish-facebook/{job_id}")
+async def publish_facebook_endpoint(
+    job_id: str,
+    page_id: str = Form(...),
+    page_access_token: str = Form(...),
+    caption: str = Form(""),
+    scheduled_timestamp: Optional[int] = Form(default=None),
+):
+    """Publish or schedule a completed job's MP4 directly from EC2 to a Facebook Page."""
+    job = _job_store.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} not found.")
+    if job.get("status") != "completed":
+        raise HTTPException(status_code=400, detail="Job is not completed yet.")
+
+    output_file = job.get("output_file")
+    if not output_file or not Path(output_file).is_file():
+        raise HTTPException(status_code=404, detail="Output MP4 file not found on server.")
+
+    try:
+        res = await asyncio.to_thread(
+            publish_video_to_facebook,
+            Path(output_file),
+            page_id.strip(),
+            page_access_token.strip(),
+            caption,
+            scheduled_timestamp,
+        )
+        return {"success": True, **res}
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=str(e))
 
 
 # ─────────────────────────── Main ───────────────────────────
