@@ -978,19 +978,21 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
           <ChevronLeft className="w-4 h-4 text-slate-500 dark:text-zinc-400" />
           <span>Back</span>
         </button>
-
-        <button
-          type="button"
-          onClick={() => checkServer(false)}
-          title="Click to re-check worker status"
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 hover:bg-slate-100 dark:hover:bg-zinc-800 shadow-sm transition-all cursor-pointer group active:scale-95"
-        >
-          <span className={`w-2 h-2 rounded-full ${serverStatus?.online ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
-          <span className="text-[11px] font-bold text-slate-700 dark:text-zinc-300">
-            {isCheckingServer ? 'Checking...' : serverStatus?.online ? 'AWS EC2 Online' : 'Worker Offline'}
-          </span>
-          <RefreshCw className={`w-3 h-3 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-zinc-200 transition-transform ${isCheckingServer ? 'animate-spin' : ''}`} />
-        </button>
+        <div className={`d-flex align-items-center `}>
+          <VoxCPMStatusPill compact />
+          <button
+            type="button"
+            onClick={() => checkServer(false)}
+            title="Click to re-check worker status"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 hover:bg-slate-100 dark:hover:bg-zinc-800 shadow-sm transition-all cursor-pointer group active:scale-95"
+          >
+            <span className={`w-2 h-2 rounded-full ${serverStatus?.online ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+            <span className="text-[11px] font-bold text-slate-700 dark:text-zinc-300">
+              {isCheckingServer ? 'Checking...' : serverStatus?.online ? 'AWS EC2 Online' : 'Worker Offline'}
+            </span>
+            <RefreshCw className={`w-3 h-3 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-zinc-200 transition-transform ${isCheckingServer ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -1863,7 +1865,7 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                         <span className="text-xs font-bold text-slate-800 dark:text-zinc-200">
                           ဇာတ်လမ်းပြော အသံနှင့် အမြန်နှုန်း:
                         </span>
-                        <VoxCPMStatusPill compact />
+
                       </div>
                       <div className="flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-zinc-800 text-[10px] font-bold">
                         <button
@@ -2508,14 +2510,6 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
               </div>
             )}
           </div>
-
-          {jobId && (
-            <SocialPublishCard
-              jobId={jobId}
-              defaultCaption={jobStatus?.hook_title || ''}
-              initialGdriveUrl={jobStatus?.gdrive_url}
-            />
-          )}
         </div>
       )}
 

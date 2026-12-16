@@ -12,11 +12,12 @@ interface LayoutProps {
   onOpenCredits: () => void;
   onOpenRefuel?: () => void;
   user: FirebaseUser | null;
+  isAdmin?: boolean;
   onLoginGoogle?: () => void;
   onLogout?: () => void;
 }
 
-const Layout: React.FC<LayoutProps> = React.memo(({ children, credits, currentPath, setPath, isDarkMode, toggleTheme, onOpenCredits, onOpenRefuel, user, onLoginGoogle, onLogout }) => {
+const Layout: React.FC<LayoutProps> = React.memo(({ children, credits, currentPath, setPath, isDarkMode, toggleTheme, onOpenCredits, onOpenRefuel, user, isAdmin, onLoginGoogle, onLogout }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -33,6 +34,9 @@ const Layout: React.FC<LayoutProps> = React.memo(({ children, credits, currentPa
     { name: 'Transcription', path: 'transcription', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
     { name: 'Voiceover', path: 'voiceover', icon: 'M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z' },
     { name: 'Profile & Settings', path: 'profile', icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
+    ...(isAdmin
+      ? [{ name: 'Admin Panel', path: 'admin', icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' }]
+      : []),
   ];
 
   const handleNavClick = (path: string) => {

@@ -91,11 +91,10 @@ export const VoxCPMStatusPill: React.FC<VoxCPMStatusPillProps> = ({ compact = fa
         type="button"
         onClick={openModal}
         title="Click to check or configure VoxCPM2 GPU connection"
-        className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-bold transition-all cursor-pointer ${
-          online
-            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'
-            : 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20'
-        }`}
+        className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-bold transition-all cursor-pointer ${online
+          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20'
+          : 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20'
+          }`}
       >
         <span className={`w-2 h-2 rounded-full ${online ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
         <span>
@@ -137,11 +136,10 @@ export const VoxCPMStatusPill: React.FC<VoxCPMStatusPillProps> = ({ compact = fa
             </div>
 
             <div
-              className={`p-3 rounded-xl border flex items-center justify-between ${
-                online
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400'
-              }`}
+              className={`p-3 rounded-xl border flex items-center justify-between ${online
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
+                : 'bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400'
+                }`}
             >
               <div className="flex items-center gap-2">
                 <span className={`w-2.5 h-2.5 rounded-full ${online ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
@@ -167,51 +165,7 @@ export const VoxCPMStatusPill: React.FC<VoxCPMStatusPillProps> = ({ compact = fa
               </button>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-[11px] font-bold text-slate-600 dark:text-zinc-300">
-                VoxCPM Colab / ngrok Endpoint URL:
-              </label>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="url"
-                  value={inputUrl}
-                  onChange={(e) => setInputUrl(e.target.value)}
-                  placeholder="https://actinally-whorled-rikki.ngrok-free.dev"
-                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/60 text-xs font-mono text-slate-800 dark:text-zinc-200 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleTestAndSave()}
-                  disabled={isChecking}
-                  className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
-                >
-                  Save &amp; Test
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  const def = resetVoxCPMUrlToEnv();
-                  setInputUrl(def);
-                  void handleTestAndSave(def);
-                }}
-                className="text-[11px] font-semibold text-slate-500 hover:text-indigo-500 underline"
-              >
-                Default Static URL သို့ ပြန်သတ်မှတ်မည်
-              </button>
 
-              {checkMsg && (
-                <div
-                  className={`p-2.5 rounded-xl text-xs font-medium ${
-                    checkMsg.ok
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                      : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20'
-                  }`}
-                >
-                  {checkMsg.text}
-                </div>
-              )}
-            </div>
           </div>
         </div>
       )}

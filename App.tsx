@@ -14,8 +14,9 @@ import { UserStats, FirestoreUserDoc } from './types';
 import { Toaster, toast } from 'react-hot-toast';
 import { auth, db, OperationType, handleFirestoreError, testConnection } from './services/firebase';
 import { spendCreditsOp, addCreditsOp } from './services/firestoreOps';
-import { STORAGE_KEYS, readJson, writeJson } from './services/storage';
+import { isAdminUser } from './services/adminService';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { STORAGE_KEYS, readJson, writeJson } from './services/storage';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { MISSION_ROUTE_MAP } from './services/refuelEngine';
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
@@ -33,6 +34,7 @@ const SubtitleStudio = lazy(() => import('./pages/SubtitleStudio'));
 const OneClick = lazy(() => import('./pages/OneClick'));
 const DramaDubbing = lazy(() => import('./pages/DramaDubbing'));
 const Profile = lazy(() => import('./pages/Profile'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 
 const INITIAL_STATS: UserStats = {
   credits: 100,
@@ -58,6 +60,7 @@ const App: React.FC = () => {
   const [isCreditModalOpen, setIsCreditModalOpen] = useState(false);
   const [isRefuelOpen, setIsRefuelOpen] = useState(false);
   const [user, setUser] = useState<FirebaseUser | null>(null);
+  const [userRole, setUserRole] = useState<string | undefined>(undefined);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   // Persisted flag: if user was logged in before, keep showing spinner until Firebase confirms
   const [hadPriorSession] = useState(() => localStorage.getItem('lumini_has_session') === '1');
@@ -189,6 +192,7 @@ const App: React.FC = () => {
             credits: typeof data.credits === 'number' ? data.credits : INITIAL_STATS.credits,
             totalGenerated: typeof data.totalGenerated === 'number' ? data.totalGenerated : INITIAL_STATS.totalGenerated
           });
+          setUserRole(typeof data.role === 'string' ? data.role : undefined);
         }
       }, (error) => {
         const isOffline = (error as { code?: string })?.code === 'unavailable' || String(error).toLowerCase().includes('offline');
@@ -291,6 +295,7 @@ const App: React.FC = () => {
         onOpenCredits={() => setIsCreditModalOpen(true)}
         onOpenRefuel={() => setIsRefuelOpen(true)}
         user={user}
+        isAdmin={isAdminUser(user, userRole)}
         onLoginGoogle={handleLoginGoogle}
         onLogout={handleLogout}
       >
@@ -309,6 +314,7 @@ const App: React.FC = () => {
                   case 'oneclick': return <OneClick onSpendCredits={spendCredits} onNavigate={setCurrentPath} />;
                   case 'dramadubbing': return <DramaDubbing onSpendCredits={spendCredits} onNavigate={setCurrentPath} />;
                   case 'profile': return <Profile stats={stats} isDarkMode={isDarkMode} onToggleTheme={toggleTheme} onLogout={handleLogout} />;
+                  case 'admin': return <AdminDashboard user={user} firestoreRole={userRole} onNavigate={setCurrentPath} />;
                   default: return <Dashboard onAction={setCurrentPath} stats={stats} onOpenCredits={() => setIsCreditModalOpen(true)} />;
                 }
               })()}

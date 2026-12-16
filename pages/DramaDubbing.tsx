@@ -547,14 +547,6 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                   <p className="text-xs">Preview will appear here</p>
                 </div>
               )}
-
-              <div className="w-full max-w-xl">
-                <SocialPublishCard
-                  jobId={jobId}
-                  defaultCaption={jobStatus.hook_title || ''}
-                  initialGdriveUrl={jobStatus.gdrive_url}
-                />
-              </div>
             </div>
           </div>
         </div>
@@ -785,14 +777,6 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                   </div>
                 </div>
               )}
-
-              <div className="w-full max-w-xl">
-                <SocialPublishCard
-                  jobId={jobId}
-                  defaultCaption={jobStatus.hook_title || ''}
-                  initialGdriveUrl={jobStatus.gdrive_url}
-                />
-              </div>
             </div>
 
             {/* Subtitles */}

@@ -27,6 +27,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email in ['waihinkyaw2580@gmail.com'];
+    }
+
     // 3. Validation Blueprint (Anti-Update-Gap)
     function isValidUser(data) {
       return data.keys().hasAll(['id', 'email', 'credits', 'totalGenerated', 'createdAt', 'updatedAt'])
@@ -44,7 +48,8 @@ service cloud.firestore {
 
     // 4. Secure Users Collection Matches
     match /users/{userId} {
-      allow get: if isOwner(userId) && isValidId(userId);
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
       
       allow create: if isOwner(userId) 
         && isValidId(userId)
@@ -52,7 +57,7 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
         
-      allow update: if isOwner(userId)
+      allow update: if (isAdmin() && isValidId(userId)) || (isOwner(userId)
         && isValidId(userId)
         && isValidUser(incoming())
         && incoming().createdAt == existing().createdAt
@@ -61,7 +66,7 @@ service cloud.firestore {
         && (
           // Action: Transaction Update (spending or earning credits)
           incoming().diff(existing()).affectedKeys().hasOnly(['credits', 'totalGenerated', 'updatedAt'])
-        );
+        ));
         
       allow delete: if false; // Accounts cannot be cascade-deleted by client-side commands
     }

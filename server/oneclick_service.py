@@ -3855,6 +3855,87 @@ async def publish_facebook_endpoint(
         raise HTTPException(status_code=502, detail=str(e))
 
 
+@app.get("/api/oneclick/admin/jobs")
+async def admin_list_jobs():
+    """List all jobs in memory and compute EC2 disk usage for Admin Dashboard."""
+    jobs_list = sorted(
+        _job_store.values(),
+        key=lambda j: j.get("created_at", 0) or 0,
+        reverse=True,
+    )
+    total_bytes = 0
+    temp_dirs = 0
+    if JOBS_DIR.is_dir():
+        for entry in JOBS_DIR.iterdir():
+            if entry.is_dir():
+                if entry.name.startswith("temp_"):
+                    temp_dirs += 1
+                for f in entry.rglob("*"):
+                    if f.is_file():
+                        try:
+                            total_bytes += f.stat().st_size
+                        except OSError:
+                            pass
+    return {
+        "jobs": [
+            {
+                "job_id": j.get("job_id"),
+                "status": j.get("status"),
+                "step": j.get("step"),
+                "progress": j.get("progress"),
+                "message": j.get("message"),
+                "source_file": j.get("source_file"),
+                "source_size_mb": j.get("source_size_mb"),
+                "gdrive_url": j.get("gdrive_url"),
+                "error": j.get("error"),
+                "created_at": j.get("created_at"),
+            }
+            for j in jobs_list[:100]
+        ],
+        "total_jobs": len(jobs_list),
+        "disk_used_mb": round(total_bytes / (1024 * 1024), 1),
+        "temp_dirs": temp_dirs,
+    }
+
+
+@app.post("/api/oneclick/admin/cleanup")
+async def admin_cleanup_jobs(max_age_hours: float = Form(6.0)):
+    """Remove old/temp/completed job directories to free EC2 disk space."""
+    now = time.time()
+    cutoff = now - (max(0.0, max_age_hours) * 3600.0)
+    deleted_count = 0
+    freed_bytes = 0
+
+    if JOBS_DIR.is_dir():
+        for entry in list(JOBS_DIR.iterdir()):
+            if not entry.is_dir():
+                continue
+            jid = entry.name
+            job_meta = _job_store.get(jid)
+            if job_meta and job_meta.get("status") in ("queued", "processing"):
+                continue
+            try:
+                mtime = entry.stat().st_mtime
+            except OSError:
+                mtime = 0
+            if max_age_hours <= 0 or jid.startswith("temp_") or mtime < cutoff:
+                for f in entry.rglob("*"):
+                    if f.is_file():
+                        try:
+                            freed_bytes += f.stat().st_size
+                        except OSError:
+                            pass
+                shutil.rmtree(entry, ignore_errors=True)
+                _job_store.pop(jid, None)
+                deleted_count += 1
+
+    return {
+        "success": True,
+        "deleted_count": deleted_count,
+        "freed_mb": round(freed_bytes / (1024 * 1024), 1),
+    }
+
+
 # ─────────────────────────── Main ───────────────────────────
 
 if __name__ == "__main__":
