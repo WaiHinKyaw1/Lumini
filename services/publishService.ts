@@ -1,5 +1,5 @@
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { auth } from './firebase';
+const DEFAULT_GDRIVE_CLIENT_ID =
+  '71668815912-23kcmsbf3vrk88mk5eeemj1kojhgkp8d.apps.googleusercontent.com';
 
 const LS_GDRIVE_TOKEN = 'krecap_gdrive_token';
 const LS_GDRIVE_EXPIRY = 'krecap_gdrive_expiry';
@@ -8,28 +8,79 @@ const LS_GDRIVE_FOLDER = 'krecap_gdrive_folder_id';
 const LS_FB_PAGE_ID = 'krecap_fb_page_id';
 const LS_FB_PAGE_TOKEN = 'krecap_fb_page_token';
 
-export async function connectGoogleDrive(): Promise<string> {
-  const provider = new GoogleAuthProvider();
-  provider.addScope('https://www.googleapis.com/auth/drive.file');
-  provider.setCustomParameters({ prompt: 'consent' });
+type GoogleTokenClient = {
+  requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
+};
 
-  const result = await signInWithPopup(auth, provider);
-  const credential = GoogleAuthProvider.credentialFromResult(result);
-  const accessToken = credential?.accessToken;
+type GoogleAccountsOAuth2 = {
+  initTokenClient: (config: {
+    client_id: string;
+    scope: string;
+    callback: (resp: { access_token?: string; expires_in?: number; error?: string; error_description?: string }) => void;
+    error_callback?: (err: { type?: string; message?: string }) => void;
+  }) => GoogleTokenClient;
+};
 
-  if (!accessToken) {
-    throw new Error('Google Drive Access Token မရရှိပါ။ ထပ်မံကြိုးစားကြည့်ပါ။');
-  }
+function getGsiOAuth2(): GoogleAccountsOAuth2 | undefined {
+  return (window as unknown as { google?: { accounts?: { oauth2?: GoogleAccountsOAuth2 } } })?.google?.accounts?.oauth2;
+}
 
+function loadGsiScript(): Promise<void> {
+  if (getGsiOAuth2()) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>('script[src="https://accounts.google.com/gsi/client"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error('Google Identity Services script load failed')), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Google Identity Services script load failed'));
+    document.head.appendChild(script);
+  });
+}
+
+function saveGDriveToken(accessToken: string, expiresInSec = 3500): void {
   try {
-    // Google OAuth access tokens are valid for 3600s; store 55m expiry safety buffer
-    const expiresAt = Date.now() + 55 * 60 * 1000;
+    const safeMs = Math.max(60, expiresInSec - 120) * 1000;
+    const expiresAt = Date.now() + safeMs;
     localStorage.setItem(LS_GDRIVE_TOKEN, accessToken);
     localStorage.setItem(LS_GDRIVE_EXPIRY, String(expiresAt));
     localStorage.setItem(LS_GDRIVE_AUTOSAVE, 'true');
   } catch {}
+}
 
-  return accessToken;
+export async function connectGoogleDrive(): Promise<string> {
+  const clientId = ((import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID as string) || DEFAULT_GDRIVE_CLIENT_ID).trim();
+
+  await loadGsiScript();
+  const oauth2 = getGsiOAuth2();
+  if (!oauth2) {
+    throw new Error('Google OAuth client ကို ဖွင့်၍မရပါ။ Browser popup blocker ကို စစ်ဆေးပါ။');
+  }
+
+  return new Promise<string>((resolve, reject) => {
+    const tokenClient = oauth2.initTokenClient({
+      client_id: clientId,
+      scope: 'https://www.googleapis.com/auth/drive.file',
+      callback: (resp) => {
+        if (resp.error || !resp.access_token) {
+          reject(new Error(resp.error_description || resp.error || 'Google Drive Access Token မရရှိပါ။'));
+          return;
+        }
+        saveGDriveToken(resp.access_token, resp.expires_in || 3500);
+        resolve(resp.access_token);
+      },
+      error_callback: (err) => {
+        reject(new Error(err?.message || 'Google Drive ချိတ်ဆက်မှု ပယ်ဖျက်ခံရပါသည် (Popup blocked or closed)။'));
+      },
+    });
+    tokenClient.requestAccessToken({ prompt: 'consent' });
+  });
 }
 
 export function getValidGDriveToken(): string | null {
