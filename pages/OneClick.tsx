@@ -3,6 +3,12 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { VoxCPMStatusPill } from '../components/VoxCPMStatusPill';
 import { SocialPublishCard } from '../components/SocialPublishCard';
 import {
+  registerQueueJob,
+  updateQueueJob,
+  consumePendingRestoreJobId,
+  getLatestActiveModuleJob,
+} from '../services/jobQueueService';
+import {
   checkOneClickHealth,
   getOneClickVoices,
   getBaseUrl,
@@ -237,6 +243,65 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
   const voiceSampleInputRef = useRef<HTMLInputElement>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastTimeRef = useRef<number>(0);
+
+  const beginPollingJob = useCallback((targetJobId: string) => {
+    if (pollRef.current) clearInterval(pollRef.current);
+    let consecutivePollErrors = 0;
+
+    const runPoll = async () => {
+      try {
+        const status = await getOneClickJobStatus(targetJobId);
+        consecutivePollErrors = 0;
+        setJobStatus(status);
+        updateQueueJob(targetJobId, {
+          status: status.status,
+          progress: status.progress,
+          step: status.step,
+          message: status.message,
+          gdrive_url: status.gdrive_url,
+        });
+
+        if (status.status === 'completed' || status.status === 'failed') {
+          if (pollRef.current) clearInterval(pollRef.current);
+          pollRef.current = null;
+          if (status.status === 'completed') {
+            getOneClickTranscript(targetJobId)
+              .then(setTranscript)
+              .catch(() => null);
+          }
+        }
+      } catch (err: unknown) {
+        console.error('Polling error:', err);
+        consecutivePollErrors++;
+        if (consecutivePollErrors >= 6) {
+          if (pollRef.current) clearInterval(pollRef.current);
+          pollRef.current = null;
+          updateQueueJob(targetJobId, {
+            status: 'failed',
+            message: 'Connection lost',
+          });
+          setError('ဗီဒီယို ပြုလုပ်ခြင်း ရပ်တန့်သွားပါသည် (Connection lost). ကျေးဇူးပြု၍ ပြန်လည် စတင်ပေးပါ။');
+        }
+      }
+    };
+
+    runPoll();
+    pollRef.current = setInterval(runPoll, 2000);
+  }, []);
+
+  useEffect(() => {
+    const restoreId = consumePendingRestoreJobId('oneclick') || getLatestActiveModuleJob('oneclick')?.jobId;
+    if (restoreId) {
+      setJobId(restoreId);
+      beginPollingJob(restoreId);
+    }
+    return () => {
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+    };
+  }, [beginPollingJob]);
 
   // Determine if video source has been provided
   const hasVideo = (inputMode === 'url' && (Boolean(downloadedTempId) || Boolean(videoUrl.trim()))) || (inputMode === 'upload' && Boolean(file));
@@ -873,35 +938,15 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
 
       setJobId(resp.job_id);
       setIsUploading(false);
-
-      if (pollRef.current) clearInterval(pollRef.current);
-      let consecutivePollErrors = 0;
-      pollRef.current = setInterval(async () => {
-        try {
-          const status = await getOneClickJobStatus(resp.job_id);
-          consecutivePollErrors = 0;
-          setJobStatus(status);
-
-          if (status.status === 'completed' || status.status === 'failed') {
-            if (pollRef.current) clearInterval(pollRef.current);
-            pollRef.current = null;
-
-            if (status.status === 'completed') {
-              getOneClickTranscript(resp.job_id)
-                .then(setTranscript)
-                .catch(() => null);
-            }
-          }
-        } catch (err: unknown) {
-          console.error('Polling error:', err);
-          consecutivePollErrors++;
-          if (consecutivePollErrors >= 6) {
-            if (pollRef.current) clearInterval(pollRef.current);
-            pollRef.current = null;
-            setError('ဗီဒီယို ပြုလုပ်ခြင်း ရပ်တန့်သွားပါသည် (Connection lost). ကျေးဇူးပြု၍ ပြန်လည် စတင်ပေးပါ။');
-          }
-        }
-      }, 2000);
+      registerQueueJob({
+        jobId: resp.job_id,
+        module: 'oneclick',
+        title: file?.name || extractCleanUrl(videoUrl) || 'OneClick Recap',
+        status: 'queued',
+        progress: 0,
+        message: 'Pipeline started...',
+      });
+      beginPollingJob(resp.job_id);
     } catch (err: unknown) {
       setIsUploading(false);
       setError((err as { message?: string }).message || 'Failed to start recap pipeline.');
@@ -964,27 +1009,29 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
     <div className="w-full max-w-full overflow-x-clip max-w-7xl mx-auto space-y-3 animate-fade-in pb-28 lg:pb-16 px-2 sm:px-4">
       {/* Compact Top Navigation Bar (Back Button on Left, AWS Online on Right) */}
       <div className="flex items-center justify-between gap-2 py-1 px-1">
-        <button
-          type="button"
-          onClick={() => {
-            if (onNavigate) {
-              onNavigate('dashboard');
-            } else if (typeof window !== 'undefined' && window.history.length > 1) {
-              window.history.back();
-            }
-          }}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 hover:bg-slate-100 dark:hover:bg-zinc-800 text-xs font-bold text-slate-700 dark:text-zinc-200 shadow-sm transition-all active:scale-95 cursor-pointer"
-        >
-          <ChevronLeft className="w-4 h-4 text-slate-500 dark:text-zinc-400" />
-          <span>Back</span>
-        </button>
-        <div className={`d-flex align-items-center `}>
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              if (onNavigate) {
+                onNavigate('dashboard');
+              } else if (typeof window !== 'undefined' && window.history.length > 1) {
+                window.history.back();
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 hover:bg-slate-100 dark:hover:bg-zinc-800 text-xs font-bold text-slate-700 dark:text-zinc-200 shadow-sm transition-all active:scale-95 cursor-pointer"
+          >
+            <ChevronLeft className="w-4 h-4 text-slate-500 dark:text-zinc-400" />
+            <span>Back</span>
+          </button>
+        </div>
+        <div className={`flex justify-content-center gap-3`}>
           <VoxCPMStatusPill compact />
           <button
             type="button"
             onClick={() => checkServer(false)}
             title="Click to re-check worker status"
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 hover:bg-slate-100 dark:hover:bg-zinc-800 shadow-sm transition-all cursor-pointer group active:scale-95"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 hover:bg-slate-100 dark:hover:bg-zinc-800 shadow-sm transition-all cursor-pointer group active:scale-95"
           >
             <span className={`w-2 h-2 rounded-full ${serverStatus?.online ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
             <span className="text-[11px] font-bold text-slate-700 dark:text-zinc-300">

@@ -3,6 +3,12 @@ import { LoadingSpinner } from '../components/LoadingSpinner';
 import { VoxCPMStatusPill } from '../components/VoxCPMStatusPill';
 import { SocialPublishCard } from '../components/SocialPublishCard';
 import {
+  registerQueueJob,
+  updateQueueJob,
+  consumePendingRestoreJobId,
+  getLatestActiveModuleJob,
+} from '../services/jobQueueService';
+import {
   checkOneClickHealth,
   startOneClickJob,
   getOneClickJobStatus,
@@ -197,10 +203,17 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
   // Poll
   const pollStatus = useCallback((id: string) => {
     if (pollRef.current) clearInterval(pollRef.current);
-    pollRef.current = setInterval(async () => {
+    const run = async () => {
       try {
         const s = await getOneClickJobStatus(id);
         setJobStatus(s);
+        updateQueueJob(id, {
+          status: s.status,
+          progress: s.progress,
+          step: s.step,
+          message: s.message,
+          gdrive_url: s.gdrive_url,
+        });
         if (s.status === 'completed') {
           if (pollRef.current) clearInterval(pollRef.current);
           toast.success('Dubbing complete!');
@@ -213,8 +226,24 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
           toast.error(s.message || s.error || 'Failed');
         }
       } catch {}
-    }, 2000);
+    };
+    run();
+    pollRef.current = setInterval(run, 2000);
   }, []);
+
+  useEffect(() => {
+    const restoreId = consumePendingRestoreJobId('dramadubbing') || getLatestActiveModuleJob('dramadubbing')?.jobId;
+    if (restoreId) {
+      setJobId(restoreId);
+      pollStatus(restoreId);
+    }
+    return () => {
+      if (pollRef.current) {
+        clearInterval(pollRef.current);
+        pollRef.current = null;
+      }
+    };
+  }, [pollStatus]);
 
   // Start Job
   const handleStartDubbing = async () => {
@@ -267,6 +296,14 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
       );
 
       setJobId(resp.job_id);
+      registerQueueJob({
+        jobId: resp.job_id,
+        module: 'dramadubbing',
+        title: file?.name || extractCleanUrl(videoUrl) || 'Drama Dubbing',
+        status: 'queued',
+        progress: 0,
+        message: 'Processing started...',
+      });
       toast.success('Processing started');
       pollStatus(resp.job_id);
     } catch (err: any) {

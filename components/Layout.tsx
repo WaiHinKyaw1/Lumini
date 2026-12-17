@@ -1,6 +1,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import type { User as FirebaseUser } from 'firebase/auth';
+import { GlobalJobQueueBar } from './GlobalJobQueueBar';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -355,6 +356,7 @@ const Layout: React.FC<LayoutProps> = React.memo(({ children, credits, currentPa
         </nav>
       )}
 
+      <GlobalJobQueueBar currentPath={currentPath} onNavigate={setPath} />
     </div>
   );
 });

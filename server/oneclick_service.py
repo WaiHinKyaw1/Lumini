@@ -139,9 +139,18 @@ def probe_dimensions(path: Path) -> tuple[int, int]:
 
 
 def update_job(job_id: str, **kwargs):
-    """Update job status in memory store."""
+    """Update job status in memory store and persist snapshot to disk."""
     if job_id in _job_store:
         _job_store[job_id].update(kwargs)
+        try:
+            status_file = JOBS_DIR / job_id / "status.json"
+            if status_file.parent.is_dir():
+                status_file.write_text(
+                    json.dumps(_job_store[job_id], ensure_ascii=False),
+                    encoding="utf-8",
+                )
+        except Exception:
+            pass
 
 
 # ─────────────────────────── Step 1: Whisper Transcription ───────────────────────────
@@ -1071,36 +1080,34 @@ def synthesize_edge_tts(
         af_filter = silence_filter
 
     ffmpeg = find_ffmpeg()
-    results = []
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    import threading
 
-    for i, chunk in enumerate(translated_chunks):
+    completed_count = 0
+    count_lock = threading.Lock()
+    total_chunks = max(1, len(translated_chunks))
+
+    def _process_chunk(i: int, chunk: dict) -> tuple[int, Optional[dict]]:
+        nonlocal completed_count
         narration = chunk.get("narration", "").strip()
         if not narration:
-            continue
+            return i, None
 
-        # Clean text for TTS
         clean = unicodedata.normalize("NFC", narration)
         clean = re.sub(r'\s+', ' ', clean).strip()
         if not clean or not re.search(r'[\u1000-\u109F]', clean):
             print(f"[EdgeTTS] Skipping non-Burmese text chunk #{i+1}: '{clean}'")
-            continue
+            return i, None
 
         stem = f"tts_{i+1:04d}"
         mp3_path = tts_dir / f"{stem}.mp3"
         wav_path = tts_dir / f"{stem}.wav"
 
-        progress_pct = 58 + int((i / len(translated_chunks)) * 20)
-        update_job(job_id, progress=progress_pct,
-                   message=f"Voice synthesis {i+1}/{len(translated_chunks)}...")
-
-        # Retry logic (direct + proxy) like recap-en-to-mm
         success = False
         for attempt in range(3):
             try:
                 asyncio.run(_edge_tts_save(clean, actual_voice, calibrated_rate, mp3_path, pitch=pitch_str))
-
                 if mp3_path.is_file() and mp3_path.stat().st_size > 256:
-                    # Convert MP3 → WAV & remove awkward silence padding for tight, fast pacing + apply voice character EQ
                     conv = subprocess.run(
                         [ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
                          "-i", str(mp3_path),
@@ -1113,23 +1120,39 @@ def synthesize_edge_tts(
                         mp3_path.unlink(missing_ok=True)
                         success = True
                         break
-
-            except Exception as e:
+            except Exception:
                 if attempt < 2:
-                    time.sleep(1.5 * (attempt + 1))
+                    time.sleep(1.2 * (attempt + 1))
                     continue
 
+        with count_lock:
+            completed_count += 1
+            progress_pct = 58 + int((completed_count / total_chunks) * 20)
+            update_job(job_id, progress=progress_pct,
+                       message=f"Voice synthesis {completed_count}/{total_chunks}...")
+
         if success:
-            # Get WAV duration
             try:
                 dur = probe_duration(wav_path)
             except Exception:
                 dur = 0.0
-            results.append({
+            return i, {
                 **chunk,
                 "tts_audio": str(wav_path),
                 "tts_duration": round(dur, 3),
-            })
+            }
+        return i, None
+
+    ordered_results: list[tuple[int, dict]] = []
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        futures = [pool.submit(_process_chunk, i, chunk) for i, chunk in enumerate(translated_chunks)]
+        for fut in as_completed(futures):
+            idx, item = fut.result()
+            if item is not None:
+                ordered_results.append((idx, item))
+
+    ordered_results.sort(key=lambda x: x[0])
+    results = [item for _, item in ordered_results]
 
     update_job(job_id, progress=78, message=f"Voice synthesis complete — {len(results)} clips")
     return results
@@ -2325,8 +2348,14 @@ def render_smart_sync_video(
     parts_dir = render_dir / "parts"
     parts_dir.mkdir(parents=True, exist_ok=True)
 
-    video_parts = []
-    for i in range(N):
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    import threading
+
+    clip_done = 0
+    clip_lock = threading.Lock()
+
+    def _render_scene_clip(i: int) -> tuple[int, Optional[Path]]:
+        nonlocal clip_done
         vs = active_tts[i].get("video_start")
         if vs is None:
             vs = active_tts[i].get("start", -1.0)
@@ -2381,11 +2410,24 @@ def render_smart_sync_video(
             ]
             subprocess.run(cmd_fallback, capture_output=True)
 
-        if part_video.is_file():
-            video_parts.append(part_video)
+        with clip_lock:
+            clip_done += 1
+            pct = 80 + int((clip_done / max(1, N)) * 12)
+            update_job(job_id, progress=pct, message=f"Syncing scene {clip_done}/{N} (Fast Parallel)...")
 
-        pct = 80 + int((i / max(1, N)) * 12)
-        update_job(job_id, progress=pct, message=f"Syncing scene {i + 1}/{N} (Studio 99 flow)...")
+        return i, part_video if part_video.is_file() else None
+
+    clip_workers = max(2, min(3, os.cpu_count() or 2))
+    ordered_parts: list[tuple[int, Path]] = []
+    with ThreadPoolExecutor(max_workers=clip_workers) as pool:
+        futures = [pool.submit(_render_scene_clip, i) for i in range(N)]
+        for fut in as_completed(futures):
+            idx, pv = fut.result()
+            if pv is not None:
+                ordered_parts.append((idx, pv))
+
+    ordered_parts.sort(key=lambda x: x[0])
+    video_parts = [pv for _, pv in ordered_parts]
 
     if not video_parts:
         raise RuntimeError("No synchronized video parts could be rendered.")
@@ -2570,7 +2612,7 @@ def render_smart_sync_video(
         "-filter_complex", filter_complex_str,
         "-map", "[vout]", "-map", "[aout]",
         "-r", "30",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-threads", "2",
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22", "-threads", "0",
         "-pix_fmt", "yuv420p",
         "-profile:v", "high",
         "-level", "4.1",
@@ -3396,6 +3438,14 @@ async def start_job(
 async def get_status(job_id: str):
     """Get job status and progress."""
     job = _job_store.get(job_id)
+    if not job:
+        status_file = JOBS_DIR / job_id / "status.json"
+        if status_file.is_file():
+            try:
+                job = json.loads(status_file.read_text(encoding="utf-8"))
+                _job_store[job_id] = job
+            except Exception:
+                job = None
     if not job:
         raise HTTPException(status_code=404, detail=f"Job {job_id} not found.")
     return job
