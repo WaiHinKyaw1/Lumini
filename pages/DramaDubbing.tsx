@@ -193,7 +193,7 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
   const togglePlay = () => {
     if (!previewVideoRef.current) return;
     if (previewVideoRef.current.paused) {
-      previewVideoRef.current.play().then(() => setPreviewIsPlaying(true)).catch(() => {});
+      previewVideoRef.current.play().then(() => setPreviewIsPlaying(true)).catch(() => { });
     } else {
       previewVideoRef.current.pause();
       setPreviewIsPlaying(false);
@@ -220,12 +220,12 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
           try {
             const t = await getOneClickTranscript(id);
             setTranscript(t);
-          } catch {}
+          } catch { }
         } else if (s.status === 'failed') {
           if (pollRef.current) clearInterval(pollRef.current);
           toast.error(s.message || s.error || 'Failed');
         }
-      } catch {}
+      } catch { }
     };
     run();
     pollRef.current = setInterval(run, 2000);
@@ -323,7 +323,7 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
   };
 
   return (
-    <div className="w-full max-w-full overflow-x-hidden max-w-5xl mx-auto px-2 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-5 pb-24 lg:pb-12 min-w-0">
+    <div className="w-full max-w-5xl mx-auto overflow-x-clip px-2 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-5 pb-24 lg:pb-12 min-w-0">
       {/* Top Header */}
       <div className="border-b border-zinc-200 dark:border-zinc-800 pb-4">
         {onNavigate && (
@@ -339,19 +339,20 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <span>Chinese Drama Dubbing</span>
-              <span className="text-xs px-2 py-0.5 rounded-md font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                Studio 99 & Team Alpha
-              </span>
+              <span className="text-xs px-3 py-2 rounded-md font-bold  text-amber-500 border border-amber-500/20">Chinese Drama Dubbing</span>
+
             </h1>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 ${
-              serverStatus?.online
-                ? 'bg-emerald-500/10 text-emerald-500'
-                : 'bg-rose-500/10 text-rose-500'
-            }`}>
+            <div className="flex items-center gap-2">
+
+              <VoxCPMStatusPill compact />
+            </div>
+            <div className={`px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 ${serverStatus?.online
+              ? 'bg-emerald-500/10 text-emerald-500'
+              : 'bg-rose-500/10 text-rose-500'
+              }`}>
               <span className={`w-1.5 h-1.5 rounded-full ${serverStatus?.online ? 'bg-emerald-500' : 'bg-rose-500'}`} />
               <span>{serverStatus?.online ? 'Engine Ready' : 'Connecting'}</span>
             </div>
@@ -366,121 +367,12 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
         </div>
       </div>
 
-      {/* Mobile Navigation Segment Pills (Visible only on mobile) */}
-      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700/60 lg:hidden">
-        <button
-          type="button"
-          onClick={() => setMobileTab('preview')}
-          className={`py-1.5 px-1 rounded-lg text-xs font-bold text-center flex items-center justify-center gap-1.5 transition-all ${
-            mobileTab === 'preview'
-              ? 'bg-white dark:bg-zinc-700 text-amber-500 dark:text-white shadow-sm'
-              : 'text-slate-500 dark:text-zinc-400'
-          }`}
-        >
-          <Video className="w-3.5 h-3.5" />
-          <span>Preview</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobileTab('mode')}
-          className={`py-1.5 px-1 rounded-lg text-xs font-bold text-center flex items-center justify-center gap-1.5 transition-all ${
-            mobileTab === 'mode'
-              ? 'bg-white dark:bg-zinc-700 text-amber-500 dark:text-white shadow-sm'
-              : 'text-slate-500 dark:text-zinc-400'
-          }`}
-        >
-          <Mic className="w-3.5 h-3.5" />
-          <span>Voice</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setMobileTab('sliders')}
-          className={`py-1.5 px-1 rounded-lg text-xs font-bold text-center flex items-center justify-center gap-1.5 transition-all ${
-            mobileTab === 'sliders'
-              ? 'bg-white dark:bg-zinc-700 text-amber-500 dark:text-white shadow-sm'
-              : 'text-slate-500 dark:text-zinc-400'
-          }`}
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span>Mask & SFX</span>
-        </button>
-      </div>
-
       {/* Main Studio Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left: Input & Canvas Preview (6 cols) */}
-        <div className={`lg:col-span-6 space-y-4 ${mobileTab === 'preview' ? 'block' : 'hidden lg:block'}`}>
-          {/* Source Tabs */}
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-700 dark:text-zinc-300">Video Source</span>
-              <div className="flex bg-slate-100 dark:bg-zinc-800 p-0.5 rounded-lg text-xs">
-                <button
-                  type="button"
-                  onClick={() => setInputMode('url')}
-                  className={`px-3 py-1 rounded-md transition-all ${
-                    inputMode === 'url' ? 'bg-white dark:bg-zinc-900 font-bold shadow-sm' : 'text-zinc-400'
-                  }`}
-                >
-                  TikTok / Douyin Link
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInputMode('upload')}
-                  className={`px-3 py-1 rounded-md transition-all ${
-                    inputMode === 'upload' ? 'bg-white dark:bg-zinc-900 font-bold shadow-sm' : 'text-zinc-400'
-                  }`}
-                >
-                  Upload File
-                </button>
-              </div>
-            </div>
-
-            {inputMode === 'url' ? (
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  value={videoUrl}
-                  onChange={(e) => setVideoUrl(e.target.value)}
-                  placeholder="Paste TikTok, Douyin or Shorts URL..."
-                  className="flex-1 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
-                />
-                <button
-                  type="button"
-                  onClick={handleFetchUrl}
-                  disabled={isFetchingUrl || !videoUrl.trim()}
-                  className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors whitespace-nowrap"
-                >
-                  {isFetchingUrl ? 'Loading...' : 'Preview'}
-                </button>
-              </div>
-            ) : (
-              <div
-                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={handleDrop}
-                className={`relative border border-dashed rounded-lg p-5 text-center transition-all ${
-                  isDragging ? 'border-amber-500 bg-amber-500/5' : 'border-zinc-700 hover:border-zinc-500'
-                }`}
-              >
-                <input
-                  type="file"
-                  accept="video/mp4,video/quicktime,video/webm"
-                  onChange={handleFileChange}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                />
-                <div className="flex flex-col items-center justify-center space-y-1 pointer-events-none">
-                  <Upload className="w-5 h-5 text-amber-500" />
-                  <p className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
-                    {file ? file.name : 'Choose MP4 / MOV video'}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
+      <div className="flex flex-col lg:grid lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+        {/* Left: Canvas Preview (Sticky on both Mobile & Desktop) */}
+        <div className="w-full lg:col-span-6 sticky top-[calc(3.25rem+env(safe-area-inset-top,0px))] lg:top-20 z-20">
           {/* Live Preview Box */}
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2">
+          <div className="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border border-slate-200 dark:border-zinc-800 rounded-xl p-2 sm:p-3.5 space-y-2 shadow-md lg:shadow-none">
             <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-zinc-300">
               <span>9:16 Canvas Calibration</span>
               <span className="font-mono text-zinc-400 text-[11px]">
@@ -490,7 +382,7 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
               </span>
             </div>
 
-            <div className="relative aspect-[9/16] max-h-[440px] mx-auto bg-black rounded-lg overflow-hidden flex items-center justify-center">
+            <div className="relative w-full h-[46vh] min-h-[260px] max-h-[420px] sm:max-w-[340px] lg:max-w-none lg:h-[460px] aspect-[9/16] mx-auto bg-black rounded-lg overflow-hidden flex items-center justify-center">
               {filePreviewUrl ? (
                 <>
                   <video
@@ -521,12 +413,8 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                         backdropFilter: `blur(${Math.max(2, Math.round(blurIntensity * 0.35))}px)`,
                         WebkitBackdropFilter: `blur(${Math.max(2, Math.round(blurIntensity * 0.35))}px)`,
                       }}
-                      className="border border-dashed border-amber-400/40 bg-black/40 flex items-center justify-center pointer-events-none z-10"
-                    >
-                      <span className="text-[10px] text-amber-300 font-bold bg-black/70 px-1.5 py-0.5 rounded">
-                        Mask ({blurPosition}%)
-                      </span>
-                    </div>
+                      className="bg-black/30 flex items-center justify-center pointer-events-none z-10"
+                    />
                   )}
 
                   {/* Subtitle Overlay */}
@@ -588,69 +476,165 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
           </div>
         </div>
 
-        {/* Right: Controls & Execution (6 cols) */}
-        <div className="lg:col-span-6 space-y-4">
+        {/* Right: Tabs, Video Source, Controls & Execution (6 cols) */}
+        <div className="w-full lg:col-span-6 space-y-4">
+          {/* Mobile Navigation Segment Pills (Below sticky preview on mobile) */}
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-zinc-800/80 border border-slate-200 dark:border-zinc-700/60 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileTab('preview')}
+              className={`py-1.5 px-1 rounded-lg text-xs font-bold text-center flex items-center justify-center gap-1.5 transition-all ${mobileTab === 'preview'
+                ? 'bg-white dark:bg-zinc-700 text-amber-500 dark:text-white shadow-sm'
+                : 'text-slate-500 dark:text-zinc-400'
+                }`}
+            >
+              <Video className="w-3.5 h-3.5" />
+              <span>Video</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileTab('mode')}
+              className={`py-1.5 px-1 rounded-lg text-xs font-bold text-center flex items-center justify-center gap-1.5 transition-all ${mobileTab === 'mode'
+                ? 'bg-white dark:bg-zinc-700 text-amber-500 dark:text-white shadow-sm'
+                : 'text-slate-500 dark:text-zinc-400'
+                }`}
+            >
+              <Mic className="w-3.5 h-3.5" />
+              <span>Voice</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileTab('sliders')}
+              className={`py-1.5 px-1 rounded-lg text-xs font-bold text-center flex items-center justify-center gap-1.5 transition-all ${mobileTab === 'sliders'
+                ? 'bg-white dark:bg-zinc-700 text-amber-500 dark:text-white shadow-sm'
+                : 'text-slate-500 dark:text-zinc-400'
+                }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Mask &amp; SFX</span>
+            </button>
+          </div>
+
+          {/* Source Tabs */}
+          <div className={`bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-3 ${mobileTab === 'preview' ? 'block' : 'hidden lg:block'}`}>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-700 dark:text-zinc-300">Video Source</span>
+              <div className="flex bg-slate-100 dark:bg-zinc-800 p-0.5 rounded-lg text-xs">
+                <button
+                  type="button"
+                  onClick={() => setInputMode('url')}
+                  className={`px-3 py-1 rounded-md transition-all ${inputMode === 'url' ? 'bg-white dark:bg-zinc-900 font-bold shadow-sm' : 'text-zinc-400'
+                    }`}
+                >
+                  URL Link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInputMode('upload')}
+                  className={`px-3 py-1 rounded-md transition-all ${inputMode === 'upload' ? 'bg-white dark:bg-zinc-900 font-bold shadow-sm' : 'text-zinc-400'
+                    }`}
+                >
+                  Upload File
+                </button>
+              </div>
+            </div>
+
+            {inputMode === 'url' ? (
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={videoUrl}
+                  onChange={(e) => setVideoUrl(e.target.value)}
+                  placeholder="Paste TikTok, Douyin or Shorts URL..."
+                  className="flex-1 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleFetchUrl}
+                  disabled={isFetchingUrl || !videoUrl.trim()}
+                  className="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg transition-colors whitespace-nowrap"
+                >
+                  {isFetchingUrl ? 'Loading...' : 'Preview'}
+                </button>
+              </div>
+            ) : (
+              <div
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+                className={`relative border rounded-lg p-5 text-center transition-all ${isDragging ? 'border-amber-500 bg-amber-500/5' : 'border-zinc-300 dark:border-zinc-700 hover:border-zinc-500'
+                  }`}
+              >
+                <input
+                  type="file"
+                  accept="video/mp4,video/quicktime,video/webm"
+                  onChange={handleFileChange}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
+                <div className="flex flex-col items-center justify-center space-y-1 pointer-events-none">
+                  <Upload className="w-5 h-5 text-amber-500" />
+                  <p className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                    {file ? file.name : 'Choose MP4 / MOV video'}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
           {/* Dubbing Mode */}
-          <div className={`bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2.5 ${
-            mobileTab === 'mode' ? 'block' : 'hidden lg:block'
-          }`}>
+          <div className={`bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2.5 ${mobileTab === 'mode' ? 'block' : 'hidden lg:block'
+            }`}>
             <span className="text-xs font-bold text-slate-700 dark:text-zinc-300">Dubbing Mode</span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setDubbingMode('drama_dialogue')}
-                className={`p-3 rounded-lg border text-left transition-all ${
-                  dubbingMode === 'drama_dialogue'
-                    ? 'border-amber-500 bg-amber-500/10 text-white font-bold'
-                    : 'border-zinc-800 text-zinc-400 hover:border-zinc-700'
-                }`}
+                className={`p-3 rounded-lg border text-left transition-all ${dubbingMode === 'drama_dialogue'
+                  ? 'border-amber-500 bg-amber-500/10 text-white font-bold'
+                  : 'border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                  }`}
               >
-                <div className="text-xs font-bold text-amber-500">Studio 99</div>
-                <div className="text-xs mt-0.5 text-slate-900 dark:text-white">Dialogue Acting</div>
+
+                <div className="text-xs mt-0.5 font-bold text-amber-500">Dialogue Acting</div>
                 <div className="text-[10px] text-zinc-400 mt-1">Authentic character voice</div>
               </button>
 
               <button
                 type="button"
                 onClick={() => setDubbingMode('drama_recap')}
-                className={`p-3 rounded-lg border text-left transition-all ${
-                  dubbingMode === 'drama_recap'
-                    ? 'border-amber-500 bg-amber-500/10 text-white font-bold'
-                    : 'border-zinc-800 text-zinc-400 hover:border-zinc-700'
-                }`}
+                className={`p-3 rounded-lg border text-left transition-all ${dubbingMode === 'drama_recap'
+                  ? 'border-amber-500 bg-amber-500/10 text-white font-bold'
+                  : 'border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                  }`}
               >
-                <div className="text-xs font-bold text-amber-500">Team Alpha</div>
-                <div className="text-xs mt-0.5 text-slate-900 dark:text-white">Drama Recap</div>
+
+                <div className="text-xs mt-0.5 font-bold text-amber-500">Drama Recap</div>
                 <div className="text-[10px] text-zinc-400 mt-1">Fast cliffhanger recap</div>
               </button>
             </div>
           </div>
 
           {/* Voice Selection */}
-          <div className={`bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2.5 ${
-            mobileTab === 'mode' ? 'block' : 'hidden lg:block'
-          }`}>
+          <div className={`bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-2.5 ${mobileTab === 'mode' ? 'block' : 'hidden lg:block'
+            }`}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-slate-700 dark:text-zinc-300">Voice Character</span>
-                <VoxCPMStatusPill compact />
+
               </div>
               <div className="flex items-center gap-1 bg-slate-100 dark:bg-zinc-800 p-0.5 rounded-lg text-[10px] font-bold">
                 <button
                   type="button"
                   onClick={() => setVoiceMode('preset')}
-                  className={`px-2 py-0.5 rounded-md transition-all ${
-                    voiceMode === 'preset' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'
-                  }`}
+                  className={`px-2 py-0.5 rounded-md transition-all ${voiceMode === 'preset' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'
+                    }`}
                 >
                   Preset အသံ
                 </button>
                 <button
                   type="button"
                   onClick={() => setVoiceMode('custom-sample')}
-                  className={`px-2 py-0.5 rounded-md transition-all ${
-                    voiceMode === 'custom-sample' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'
-                  }`}
+                  className={`px-2 py-0.5 rounded-md transition-all ${voiceMode === 'custom-sample' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-500 dark:text-zinc-400'
+                    }`}
                 >
                   Voice Clone
                 </button>
@@ -664,11 +648,10 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                     key={v.id}
                     type="button"
                     onClick={() => setSelectedVoice(v.id)}
-                    className={`px-3 py-2 rounded-lg border text-left flex items-center justify-between transition-all ${
-                      selectedVoice === v.id
-                        ? 'border-amber-500 bg-amber-500/10 text-white font-bold'
-                        : 'border-zinc-800 text-zinc-400 hover:border-zinc-700'
-                    }`}
+                    className={`px-3 py-2 rounded-lg border text-left flex items-center justify-between transition-all ${selectedVoice === v.id
+                      ? 'border-amber-500 bg-amber-500/10 text-white font-bold'
+                      : 'border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                      }`}
                   >
                     <span className="text-xs text-slate-900 dark:text-white">{v.name}</span>
                     <span className="text-[10px] text-zinc-400">{v.tag}</span>
@@ -723,9 +706,8 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                     key={s.v}
                     type="button"
                     onClick={() => setSelectedSpeed(s.v)}
-                    className={`px-2 py-1 rounded text-xs transition-all ${
-                      selectedSpeed === s.v ? 'bg-amber-500 text-white font-bold' : 'bg-zinc-800 text-zinc-400'
-                    }`}
+                    className={`px-2 py-1 rounded text-xs transition-all ${selectedSpeed === s.v ? 'bg-amber-500 text-white font-bold' : 'bg-zinc-800 text-zinc-400'
+                      }`}
                   >
                     {s.l}
                   </button>
@@ -735,9 +717,8 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
           </div>
 
           {/* Sliders: BGM, Blur, Subtitle */}
-          <div className={`bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-3 text-xs ${
-            mobileTab === 'sliders' ? 'block' : 'hidden lg:block'
-          }`}>
+          <div className={`bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-3.5 space-y-3 text-xs ${mobileTab === 'sliders' ? 'block' : 'hidden lg:block'
+            }`}>
             {/* Original Sound */}
             <div className="space-y-1">
               <div className="flex justify-between">
@@ -903,13 +884,12 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
         <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between text-xs font-bold">
             <span className="text-slate-900 dark:text-white flex items-center gap-2">
-              <span className={`w-2 h-2 rounded-full ${
-                jobStatus.status === 'completed'
-                  ? 'bg-emerald-500'
-                  : jobStatus.status === 'failed'
+              <span className={`w-2 h-2 rounded-full ${jobStatus.status === 'completed'
+                ? 'bg-emerald-500'
+                : jobStatus.status === 'failed'
                   ? 'bg-rose-500'
                   : 'bg-amber-500 animate-ping'
-              }`} />
+                }`} />
               <span>{jobStatus.message || jobStatus.step}</span>
             </span>
             <span className="font-mono text-amber-500">{Math.max(0, jobStatus.progress)}%</span>
@@ -917,13 +897,12 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
 
           <div className="w-full bg-zinc-800 h-2 rounded-full overflow-hidden">
             <div
-              className={`h-full transition-all duration-300 ${
-                jobStatus.status === 'completed'
-                  ? 'bg-emerald-500'
-                  : jobStatus.status === 'failed'
+              className={`h-full transition-all duration-300 ${jobStatus.status === 'completed'
+                ? 'bg-emerald-500'
+                : jobStatus.status === 'failed'
                   ? 'bg-rose-500'
                   : 'bg-amber-500'
-              }`}
+                }`}
               style={{ width: `${Math.max(4, jobStatus.progress)}%` }}
             />
           </div>

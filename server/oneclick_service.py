@@ -3113,14 +3113,18 @@ def run_oneclick_pipeline(
             hook_title=hook_title,
         )
 
+        if hook_title:
+            update_job(job_id, hook_title=hook_title)
+
         if gdrive_access_token and gdrive_access_token.strip() and output and Path(output).is_file():
             try:
                 update_job(job_id, step="gdrive_upload", progress=97, message="Saving MP4 to Google Drive...")
+                gd_filename = build_gdrive_video_filename(_job_store.get(job_id, {"hook_title": hook_title}), job_id)
                 gd_res = upload_file_to_gdrive(
                     Path(output),
                     gdrive_access_token.strip(),
                     gdrive_folder_id.strip() if gdrive_folder_id else None,
-                    filename=f"KRecap_{job_id}.mp4",
+                    filename=gd_filename,
                 )
                 if gd_res.get("web_view_link"):
                     update_job(job_id, gdrive_url=gd_res["web_view_link"])
@@ -3840,6 +3844,30 @@ def publish_video_to_facebook(
     return {"video_id": str(res_json.get("id", "")), "scheduled": scheduled}
 
 
+def build_gdrive_video_filename(job_meta: dict, job_id: str) -> str:
+    """Build a clean, descriptive MP4 filename for Google Drive storage."""
+    date_str = time.strftime("%Y-%m-%d")
+    raw_title = str(job_meta.get("hook_title") or "").strip()
+
+    if not raw_title:
+        src = str(job_meta.get("source_file") or "").strip()
+        if src and not src.startswith("http"):
+            stem = Path(src).stem
+            if stem.lower() not in ("source", "video", ""):
+                raw_title = stem
+
+    if not raw_title:
+        mode = str(job_meta.get("dubbing_mode") or "").strip()
+        raw_title = "DramaDubbing" if "drama" in mode.lower() else "MovieRecap"
+
+    clean_title = re.sub(r'[<>:"/\\|?*\r\n\t]+', " ", raw_title)
+    clean_title = re.sub(r"\s+", " ", clean_title).strip(" ._")[:65]
+    if not clean_title:
+        clean_title = "Recap"
+
+    return f"KRecap_{date_str}_{clean_title}_{job_id[:6]}.mp4"
+
+
 @app.post("/api/oneclick/save-gdrive/{job_id}")
 async def save_gdrive_endpoint(
     job_id: str,
@@ -3849,6 +3877,14 @@ async def save_gdrive_endpoint(
     """Upload a completed job's MP4 directly from EC2 to Google Drive."""
     job = _job_store.get(job_id)
     if not job:
+        status_file = JOBS_DIR / job_id / "status.json"
+        if status_file.is_file():
+            try:
+                job = json.loads(status_file.read_text(encoding="utf-8"))
+                _job_store[job_id] = job
+            except Exception:
+                job = None
+    if not job:
         raise HTTPException(status_code=404, detail=f"Job {job_id} not found.")
     if job.get("status") != "completed":
         raise HTTPException(status_code=400, detail="Job is not completed yet.")
@@ -3857,13 +3893,15 @@ async def save_gdrive_endpoint(
     if not output_file or not Path(output_file).is_file():
         raise HTTPException(status_code=404, detail="Output MP4 file not found on server.")
 
+    gd_filename = build_gdrive_video_filename(job, job_id)
+
     try:
         res = await asyncio.to_thread(
             upload_file_to_gdrive,
             Path(output_file),
             access_token.strip(),
             folder_id.strip() if folder_id else None,
-            f"KRecap_{job_id}.mp4",
+            gd_filename,
         )
         if res.get("web_view_link"):
             update_job(job_id, gdrive_url=res["web_view_link"])

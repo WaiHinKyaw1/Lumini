@@ -2079,7 +2079,7 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
           <div className="order-1 lg:order-2 w-full lg:col-span-5 sticky top-[calc(3.25rem+env(safe-area-inset-top,0px))] lg:top-20 z-30 lg:z-20 self-start space-y-3 min-w-0">
             <div
               ref={previewContainerRef}
-              className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md p-2.5 sm:p-3 shadow-md space-y-2"
+              className="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md p-1.5 sm:p-3 shadow-md space-y-2"
             >
               {/* Studio Canvas Title & Timecode */}
               <div className="flex items-center justify-between px-1">
@@ -2092,9 +2092,9 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                 </span>
               </div>
 
-              {/* Video Screen Container - Responsive Aspect Ratio */}
+              {/* Video Screen Container - Responsive Aspect Ratio (Larger on Mobile for clarity) */}
               <div
-                className="relative w-full h-[200px] sm:h-[280px] lg:h-[350px] bg-zinc-950 rounded-xl overflow-hidden shadow-inner flex items-center justify-center border border-slate-200 dark:border-zinc-800 p-1 select-none"
+                className="relative w-full h-[52vh] min-h-[320px] max-h-[460px] sm:h-[380px] lg:h-[420px] bg-zinc-950 rounded-xl overflow-hidden shadow-inner flex items-center justify-center border border-slate-200 dark:border-zinc-800 p-0.5 sm:p-1 select-none"
               >
                 {filePreviewUrl || (inputMode === 'url' && videoUrl.trim()) ? (
                   <div
@@ -2184,11 +2184,14 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                           willChange: 'transform',
                         }}
                         onClick={() => setActiveTab('blur')}
-                        onPointerDown={(e) => handlePointerDown('blur-move', e)}
-                        className={`absolute flex items-center justify-center overflow-visible transition-shadow ${activeTab === 'blur'
-                          ? 'z-10 border-2 border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.6)]'
+                        onPointerDown={(e) => {
+                          if (window.innerWidth < 1024) return;
+                          handlePointerDown('blur-move', e);
+                        }}
+                        className={`absolute flex items-center justify-center overflow-visible transition-shadow pointer-events-none lg:pointer-events-auto ${activeTab === 'blur'
+                          ? 'z-10 border border-amber-400/75'
                           : 'z-10 border border-transparent'
-                          } ${activeDrag === 'blur-move' ? 'cursor-grabbing' : 'cursor-grab'}`}
+                          } ${activeDrag === 'blur-move' ? 'lg:cursor-grabbing' : 'lg:cursor-grab'}`}
                         title="Click to select Blur & drag to reposition"
                       >
                         {/* Pure Frosted Glass Background */}
@@ -2203,53 +2206,30 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                           className="absolute inset-0 pointer-events-none rounded-none"
                         />
 
-                        {/* Handles visible ONLY when Blur tab is active and not playing */}
+                        {/* Subtle corner handles on Desktop only (Mobile uses Settings sliders) */}
                         {activeTab === 'blur' && !previewIsPlaying && (
-                          <>
-                            {/* 4 Corner Handles for 2D independent resizing */}
+                          <div className="hidden lg:block">
                             <div
                               onPointerDown={(e) => handlePointerDown('blur-resize-nw', e)}
-                              className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-amber-500 shadow-md cursor-nwse-resize z-20 hover:scale-125 transition-transform"
+                              className="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-sm bg-white border border-amber-500 shadow cursor-nwse-resize z-20"
                               title="Resize Top-Left"
                             />
                             <div
                               onPointerDown={(e) => handlePointerDown('blur-resize-ne', e)}
-                              className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-amber-500 shadow-md cursor-nesw-resize z-20 hover:scale-125 transition-transform"
+                              className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-sm bg-white border border-amber-500 shadow cursor-nesw-resize z-20"
                               title="Resize Top-Right"
                             />
                             <div
                               onPointerDown={(e) => handlePointerDown('blur-resize-sw', e)}
-                              className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-amber-500 shadow-md cursor-nesw-resize z-20 hover:scale-125 transition-transform"
+                              className="absolute -bottom-1 -left-1 w-2.5 h-2.5 rounded-sm bg-white border border-amber-500 shadow cursor-nesw-resize z-20"
                               title="Resize Bottom-Left"
                             />
                             <div
                               onPointerDown={(e) => handlePointerDown('blur-resize-se', e)}
-                              className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-amber-500 shadow-md cursor-nwse-resize z-20 hover:scale-125 transition-transform"
+                              className="absolute -bottom-1 -right-1 w-2.5 h-2.5 rounded-sm bg-white border border-amber-500 shadow cursor-nwse-resize z-20"
                               title="Resize Bottom-Right"
                             />
-
-                            {/* 4 Edge Handles */}
-                            <div
-                              onPointerDown={(e) => handlePointerDown('blur-resize-n', e)}
-                              className="absolute -top-1 left-1/2 -translate-x-1/2 w-6 h-2 rounded-full bg-white border border-amber-500 shadow cursor-ns-resize z-20 hover:scale-125 transition-transform"
-                              title="Adjust Height"
-                            />
-                            <div
-                              onPointerDown={(e) => handlePointerDown('blur-resize-s', e)}
-                              className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-6 h-2 rounded-full bg-white border border-amber-500 shadow cursor-ns-resize z-20 hover:scale-125 transition-transform"
-                              title="Adjust Height"
-                            />
-                            <div
-                              onPointerDown={(e) => handlePointerDown('blur-resize-w', e)}
-                              className="absolute -left-1 top-1/2 -translate-y-1/2 h-6 w-2 rounded-full bg-white border border-amber-500 shadow cursor-ew-resize z-20 hover:scale-125 transition-transform"
-                              title="Adjust Width"
-                            />
-                            <div
-                              onPointerDown={(e) => handlePointerDown('blur-resize-e', e)}
-                              className="absolute -right-1 top-1/2 -translate-y-1/2 h-6 w-2 rounded-full bg-white border border-amber-500 shadow cursor-ew-resize z-20 hover:scale-125 transition-transform"
-                              title="Adjust Width"
-                            />
-                          </>
+                          </div>
                         )}
                       </div>
                     )}
@@ -2266,11 +2246,14 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                           willChange: 'transform',
                         }}
                         onClick={() => setActiveTab('text')}
-                        onPointerDown={(e) => handlePointerDown('subtitle-move', e)}
-                        className={`absolute flex items-center justify-center px-2 transition-shadow select-none ${activeTab === 'text'
-                          ? 'z-30 border-2 border-cyan-400 bg-black/40 rounded-xl shadow-[0_0_12px_rgba(34,211,238,0.7)] backdrop-blur-[1px]'
+                        onPointerDown={(e) => {
+                          if (window.innerWidth < 1024) return;
+                          handlePointerDown('subtitle-move', e);
+                        }}
+                        className={`absolute flex items-center justify-center px-2 transition-shadow select-none pointer-events-none lg:pointer-events-auto ${activeTab === 'text'
+                          ? 'z-30 border border-cyan-400/75 rounded-lg'
                           : 'z-30 border border-transparent'
-                          } ${activeDrag === 'subtitle-move' ? 'cursor-grabbing' : 'cursor-grab'}`}
+                          } ${activeDrag === 'subtitle-move' ? 'lg:cursor-grabbing' : 'lg:cursor-grab'}`}
                         title="Click to select Text & drag to position"
                       >
                         <p
@@ -2303,53 +2286,30 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                           </span>
                         </p>
 
-                        {/* Handles visible ONLY when Text tab is active and not playing */}
+                        {/* Subtle corner handles on Desktop only (Mobile uses Settings sliders) */}
                         {activeTab === 'text' && !previewIsPlaying && (
-                          <>
-                            {/* 4 Corner Handles for 2D independent resizing */}
+                          <div className="hidden lg:block">
                             <div
                               onPointerDown={(e) => handlePointerDown('subtitle-resize-nw', e)}
-                              className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-cyan-500 shadow-md cursor-nwse-resize z-30 hover:scale-125 transition-transform"
+                              className="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-sm bg-white border border-cyan-500 shadow cursor-nwse-resize z-30"
                               title="Resize Top-Left"
                             />
                             <div
                               onPointerDown={(e) => handlePointerDown('subtitle-resize-ne', e)}
-                              className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-cyan-500 shadow-md cursor-nesw-resize z-30 hover:scale-125 transition-transform"
+                              className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-sm bg-white border border-cyan-500 shadow cursor-nesw-resize z-30"
                               title="Resize Top-Right"
                             />
                             <div
                               onPointerDown={(e) => handlePointerDown('subtitle-resize-sw', e)}
-                              className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-cyan-500 shadow-md cursor-nesw-resize z-30 hover:scale-125 transition-transform"
+                              className="absolute -bottom-1 -left-1 w-2.5 h-2.5 rounded-sm bg-white border border-cyan-500 shadow cursor-nesw-resize z-30"
                               title="Resize Bottom-Left"
                             />
                             <div
                               onPointerDown={(e) => handlePointerDown('subtitle-resize-se', e)}
-                              className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-cyan-500 shadow-md cursor-nwse-resize z-30 hover:scale-125 transition-transform"
+                              className="absolute -bottom-1 -right-1 w-2.5 h-2.5 rounded-sm bg-white border border-cyan-500 shadow cursor-nwse-resize z-30"
                               title="Resize Bottom-Right"
                             />
-
-                            {/* 4 Edge Handles */}
-                            <div
-                              onPointerDown={(e) => handlePointerDown('subtitle-resize-n', e)}
-                              className="absolute -top-1 left-1/2 -translate-x-1/2 w-6 h-2 rounded-full bg-white border border-cyan-500 shadow cursor-ns-resize z-30 hover:scale-125 transition-transform"
-                              title="Adjust Height"
-                            />
-                            <div
-                              onPointerDown={(e) => handlePointerDown('subtitle-resize-s', e)}
-                              className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-6 h-2 rounded-full bg-white border border-cyan-500 shadow cursor-ns-resize z-30 hover:scale-125 transition-transform"
-                              title="Adjust Height"
-                            />
-                            <div
-                              onPointerDown={(e) => handlePointerDown('subtitle-resize-w', e)}
-                              className="absolute -left-1 top-1/2 -translate-y-1/2 h-6 w-2 rounded-full bg-white border border-cyan-500 shadow cursor-ew-resize z-30 hover:scale-125 transition-transform"
-                              title="Adjust Width"
-                            />
-                            <div
-                              onPointerDown={(e) => handlePointerDown('subtitle-resize-e', e)}
-                              className="absolute -right-1 top-1/2 -translate-y-1/2 h-6 w-2 rounded-full bg-white border border-cyan-500 shadow cursor-ew-resize z-30 hover:scale-125 transition-transform"
-                              title="Adjust Width"
-                            />
-                          </>
+                          </div>
                         )}
                       </div>
                     )}
@@ -2389,30 +2349,30 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                           </span>
                         )}
 
-                        {/* Handles visible ONLY when Logo tab is active and not playing */}
+                        {/* Subtle corner handles on Desktop only */}
                         {activeTab === 'logo' && !previewIsPlaying && (
-                          <>
+                          <div className="hidden lg:block">
                             <div
                               onPointerDown={(e) => handlePointerDown('logo-resize-nw', e)}
-                              className="absolute -top-1.5 -left-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-indigo-600 shadow cursor-nwse-resize z-30 hover:scale-125 transition-transform"
+                              className="absolute -top-1 -left-1 w-2.5 h-2.5 rounded-sm bg-white border border-indigo-600 shadow cursor-nwse-resize z-30"
                               title="Resize Corner"
                             />
                             <div
                               onPointerDown={(e) => handlePointerDown('logo-resize-ne', e)}
-                              className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-indigo-600 shadow cursor-nesw-resize z-30 hover:scale-125 transition-transform"
+                              className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-sm bg-white border border-indigo-600 shadow cursor-nesw-resize z-30"
                               title="Resize Corner"
                             />
                             <div
                               onPointerDown={(e) => handlePointerDown('logo-resize-sw', e)}
-                              className="absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-indigo-600 shadow cursor-nesw-resize z-30 hover:scale-125 transition-transform"
+                              className="absolute -bottom-1 -left-1 w-2.5 h-2.5 rounded-sm bg-white border border-indigo-600 shadow cursor-nesw-resize z-30"
                               title="Resize Corner"
                             />
                             <div
                               onPointerDown={(e) => handlePointerDown('logo-resize-se', e)}
-                              className="absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-white border-2 border-indigo-600 shadow cursor-nwse-resize z-30 hover:scale-125 transition-transform"
+                              className="absolute -bottom-1 -right-1 w-2.5 h-2.5 rounded-sm bg-white border border-indigo-600 shadow cursor-nwse-resize z-30"
                               title="Resize Corner"
                             />
-                          </>
+                          </div>
                         )}
                       </div>
                     )}

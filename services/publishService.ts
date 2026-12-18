@@ -154,3 +154,75 @@ export function saveFacebookPageConfig(pageId: string, pageToken: string): void 
     else localStorage.removeItem(LS_FB_PAGE_TOKEN);
   } catch {}
 }
+
+export interface DriveVideoItem {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  createdTime: string;
+  webViewLink: string;
+  webContentLink?: string;
+  thumbnailLink?: string;
+}
+
+export async function listGDriveVideos(customFolderId?: string): Promise<DriveVideoItem[]> {
+  const token = getValidGDriveToken();
+  if (!token) {
+    throw new Error('Google Drive ချိတ်ဆက်မှု သက်တမ်းကုန်နေပါသည် (သို့) မချိတ်ရသေးပါ။');
+  }
+
+  const headers = { Authorization: `Bearer ${token}` };
+  let folderId = (customFolderId ?? getGDriveFolderId()).trim();
+
+  if (!folderId) {
+    const folderQ = "name='K Recap Videos' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+    const folderRes = await fetch(
+      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(folderQ)}&fields=files(id,name)&spaces=drive`,
+      { headers }
+    );
+    if (!folderRes.ok) {
+      const errText = await folderRes.text();
+      throw new Error(`Drive folder list failed (${folderRes.status}): ${errText.slice(0, 180)}`);
+    }
+    const folderJson = await folderRes.json();
+    const first = folderJson?.files?.[0];
+    if (!first?.id) return [];
+    folderId = first.id;
+  }
+
+  const filesQ = `'${folderId}' in parents and trashed=false and mimeType contains 'video/'`;
+  const filesRes = await fetch(
+    `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(filesQ)}&orderBy=createdTime%20desc&pageSize=50&fields=${encodeURIComponent('files(id,name,size,createdTime,webViewLink,webContentLink,thumbnailLink)')}`,
+    { headers }
+  );
+  if (!filesRes.ok) {
+    const errText = await filesRes.text();
+    throw new Error(`Drive files list failed (${filesRes.status}): ${errText.slice(0, 180)}`);
+  }
+  const filesJson = await filesRes.json();
+  const raw = Array.isArray(filesJson?.files) ? filesJson.files : [];
+  return raw.map((f: Record<string, unknown>) => ({
+    id: String(f.id || ''),
+    name: String(f.name || 'video.mp4'),
+    sizeBytes: Number(f.size || 0),
+    createdTime: String(f.createdTime || ''),
+    webViewLink: String(f.webViewLink || `https://drive.google.com/file/d/${f.id}/view`),
+    webContentLink: typeof f.webContentLink === 'string' ? f.webContentLink : undefined,
+    thumbnailLink: typeof f.thumbnailLink === 'string' ? f.thumbnailLink : undefined,
+  }));
+}
+
+export async function deleteGDriveVideo(fileId: string): Promise<void> {
+  const token = getValidGDriveToken();
+  if (!token) {
+    throw new Error('Google Drive ချိတ်ဆက်မှု မရှိပါ။');
+  }
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok && res.status !== 204) {
+    const errText = await res.text();
+    throw new Error(`Delete failed (${res.status}): ${errText.slice(0, 180)}`);
+  }
+}

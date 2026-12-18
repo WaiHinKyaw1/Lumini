@@ -35,6 +35,7 @@ const OneClick = lazy(() => import('./pages/OneClick'));
 const DramaDubbing = lazy(() => import('./pages/DramaDubbing'));
 const Profile = lazy(() => import('./pages/Profile'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const History = lazy(() => import('./pages/History'));
 
 const INITIAL_STATS: UserStats = {
   credits: 100,
@@ -315,6 +316,7 @@ const App: React.FC = () => {
                   case 'dramadubbing': return <DramaDubbing onSpendCredits={spendCredits} onNavigate={setCurrentPath} />;
                   case 'profile': return <Profile stats={stats} isDarkMode={isDarkMode} onToggleTheme={toggleTheme} onLogout={handleLogout} />;
                   case 'admin': return <AdminDashboard user={user} firestoreRole={userRole} onNavigate={setCurrentPath} />;
+                  case 'history': return <History onNavigate={setCurrentPath} />;
                   default: return <Dashboard onAction={setCurrentPath} stats={stats} onOpenCredits={() => setIsCreditModalOpen(true)} />;
                 }
               })()}
