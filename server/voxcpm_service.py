@@ -14,8 +14,11 @@ import io
 import sys
 import uuid
 import tempfile
+import threading
 from typing import Optional
 from pathlib import Path
+
+_GPU_LOCK = threading.Lock()
 
 try:
     from fastapi import FastAPI, UploadFile, File, Form, HTTPException
@@ -185,20 +188,21 @@ def synthesize_speech(
                 if not chunk.strip():
                     continue
 
-                # Run VoxCPM inference per chunk with high guidance scale & fine diffusion steps
-                if audio_path and os.path.exists(audio_path) and os.path.getsize(audio_path) > 100:
-                    wav_chunk = model.generate(
-                        text=chunk,
-                        reference_wav_path=str(audio_path),
-                        cfg_value=2.0,
-                        inference_timesteps=10
-                    )
-                else:
-                    wav_chunk = model.generate(
-                        text=chunk,
-                        cfg_value=2.0,
-                        inference_timesteps=10
-                    )
+                # Run VoxCPM inference per chunk under GPU lock so concurrent jobs never mix buffers
+                with _GPU_LOCK:
+                    if audio_path and os.path.exists(audio_path) and os.path.getsize(audio_path) > 100:
+                        wav_chunk = model.generate(
+                            text=chunk,
+                            reference_wav_path=str(audio_path),
+                            cfg_value=2.0,
+                            inference_timesteps=10
+                        )
+                    else:
+                        wav_chunk = model.generate(
+                            text=chunk,
+                            cfg_value=2.0,
+                            inference_timesteps=10
+                        )
 
                 # Convert PyTorch Tensor to numpy for soundfile
                 if isinstance(wav_chunk, torch.Tensor):

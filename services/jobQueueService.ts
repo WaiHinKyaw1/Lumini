@@ -16,6 +16,7 @@ export interface QueuedJob {
 const LS_QUEUE_KEY = 'lumini_active_jobs_v1';
 const LS_RESTORE_KEY = 'lumini_pending_restore_job_v1';
 export const JOB_QUEUE_EVENT = 'lumini-job-queue-updated';
+export const JOB_RESTORE_EVENT = 'lumini-job-restore';
 
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
@@ -100,6 +101,7 @@ export function getLatestActiveModuleJob(module: QueueModuleType): QueuedJob | n
 export function setPendingRestoreJobId(module: QueueModuleType, jobId: string): void {
   try {
     sessionStorage.setItem(`${LS_RESTORE_KEY}_${module}`, jobId);
+    window.dispatchEvent(new CustomEvent(JOB_RESTORE_EVENT, { detail: { module, jobId } }));
   } catch {}
 }
 

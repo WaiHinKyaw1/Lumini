@@ -7,6 +7,7 @@ import {
   updateQueueJob,
   consumePendingRestoreJobId,
   getLatestActiveModuleJob,
+  JOB_RESTORE_EVENT,
 } from '../services/jobQueueService';
 import {
   checkOneClickHealth,
@@ -237,7 +238,17 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
       setJobId(restoreId);
       pollStatus(restoreId);
     }
+    const onRestore = (e: Event) => {
+      const detail = (e as CustomEvent<{ module?: string; jobId?: string }>).detail;
+      if (detail?.module === 'dramadubbing' && detail.jobId) {
+        consumePendingRestoreJobId('dramadubbing');
+        setJobId(detail.jobId);
+        pollStatus(detail.jobId);
+      }
+    };
+    window.addEventListener(JOB_RESTORE_EVENT, onRestore);
     return () => {
+      window.removeEventListener(JOB_RESTORE_EVENT, onRestore);
       if (pollRef.current) {
         clearInterval(pollRef.current);
         pollRef.current = null;

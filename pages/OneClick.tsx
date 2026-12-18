@@ -7,6 +7,7 @@ import {
   updateQueueJob,
   consumePendingRestoreJobId,
   getLatestActiveModuleJob,
+  JOB_RESTORE_EVENT,
 } from '../services/jobQueueService';
 import {
   checkOneClickHealth,
@@ -295,7 +296,17 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
       setJobId(restoreId);
       beginPollingJob(restoreId);
     }
+    const onRestore = (e: Event) => {
+      const detail = (e as CustomEvent<{ module?: string; jobId?: string }>).detail;
+      if (detail?.module === 'oneclick' && detail.jobId) {
+        consumePendingRestoreJobId('oneclick');
+        setJobId(detail.jobId);
+        beginPollingJob(detail.jobId);
+      }
+    };
+    window.addEventListener(JOB_RESTORE_EVENT, onRestore);
     return () => {
+      window.removeEventListener(JOB_RESTORE_EVENT, onRestore);
       if (pollRef.current) {
         clearInterval(pollRef.current);
         pollRef.current = null;
@@ -1092,6 +1103,7 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
             <div className="lg:col-span-6 rounded-2xl overflow-hidden bg-black aspect-video border border-zinc-800 shadow-inner flex items-center justify-center">
               {jobId ? (
                 <video
+                  key={jobId}
                   ref={videoPlayerRef}
                   controls
                   playsInline

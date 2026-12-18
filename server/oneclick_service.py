@@ -358,6 +358,35 @@ def segment_for_narration(segments: list[dict], max_chunk_sec: float = 4.2, hard
 
 # ─────────────────────────── Step 3: Gemini Translation ───────────────────────────
 
+_VOXCPM_LOCK = __import__("threading").Lock()
+
+
+def clean_burmese_narration(text: str) -> str:
+    """Sanitize Burmese narration & subtitle text to pure clean Myanmar Unicode."""
+    if not text:
+        return ""
+    s = unicodedata.normalize("NFC", str(text))
+    # Remove zero-width / invisible control characters
+    s = re.sub(r"[\u200b-\u200f\ufeff\u00ad\r\n\t]+", " ", s)
+    # Remove leading [1], 1., (1) labels or speaker prefixes
+    s = re.sub(r"^\s*(?:\[\d+\]|\(\d+\)|\d+\s*[.)\-:])\s*", "", s)
+    # Remove CJK / Chinese / Japanese / Korean characters
+    s = re.sub(r"[\u4E00-\u9FFF\u3400-\u4DBF\u3040-\u30FF\uAC00-\uD7AF]+", " ", s)
+    # Remove markdown & stray ASCII Latin words so TTS/subtitles stay 100% Burmese
+    s = re.sub(r"[*_`~#<>\[\]{}|\\\"']+", " ", s)
+    s = re.sub(r"\b[A-Za-z]+\b", " ", s)
+    # Clean spacing around Burmese punctuation
+    s = re.sub(r"\s+([၊။,!?])", r"\1", s)
+    s = re.sub(r"\s{2,}", " ", s).strip()
+    return s
+
+
+def is_clean_burmese(text: str) -> bool:
+    """Verify text contains meaningful Myanmar Unicode characters."""
+    mm_chars = re.findall(r"[\u1000-\u109F]", text or "")
+    return len(mm_chars) >= 2
+
+
 def translate_with_gemini(
     chunks: list[dict],
     job_dir: Path,
@@ -536,10 +565,12 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
                         idx = raw_id - 1
 
                     if 0 <= idx < len(chunks):
-                        batch_translated.append({
-                            **chunks[idx],
-                            "narration": t.get("mm", "").strip(),
-                        })
+                        cleaned_mm = clean_burmese_narration(t.get("mm", ""))
+                        if is_clean_burmese(cleaned_mm):
+                            batch_translated.append({
+                                **chunks[idx],
+                                "narration": cleaned_mm,
+                            })
 
                 # Deduplicate entries by timestamp
                 for bt in batch_translated:
@@ -563,14 +594,14 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
             raise RuntimeError(f"Gemini translation failed after retries: {last_error}")
 
     # Validate — audit for missing/corrupted translations
-    def has_burmese_chars(text: str) -> bool:
-        return bool(re.search(r'[\u1000-\u109F]', text or ''))
-
     final_translated = []
     for i, chunk in enumerate(chunks):
         matched = next((tc for tc in translated_chunks if tc["start"] == chunk["start"]), None)
-        if matched and has_burmese_chars(matched.get("narration", "")):
-            final_translated.append(matched)
+        if matched and is_clean_burmese(matched.get("narration", "")):
+            final_translated.append({
+                **matched,
+                "narration": clean_burmese_narration(matched.get("narration", "")),
+            })
             continue
 
         # Missing or non-Burmese translation — retry single chunk translation with Gemini
@@ -604,8 +635,8 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
                             contents=single_prompt,
                             config={"temperature": 0.3}
                         )
-                        res_txt = r.text.strip().replace('"', '').replace("'", "")
-                        if has_burmese_chars(res_txt):
+                        res_txt = clean_burmese_narration(r.text)
+                        if is_clean_burmese(res_txt):
                             translated_mm = res_txt
                             break
                     except Exception:
@@ -623,7 +654,7 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
             print(f"[GeminiAudit] Warning: Segment {i+1} has no Burmese translation; skipping to prevent English audio leak.")
 
     # Sort by start time and only keep segments with valid Burmese narration
-    translated_chunks = [tc for tc in final_translated if has_burmese_chars(tc.get("narration", ""))]
+    translated_chunks = [tc for tc in final_translated if is_clean_burmese(tc.get("narration", ""))]
     translated_chunks.sort(key=lambda x: x["start"])
 
     # Save translations
@@ -1455,8 +1486,9 @@ def synthesize_voxcpm_tts(
                     headers={**headers_base, "Content-Type": mp_ctype},
                     method="POST",
                 )
-                with urllib.request.urlopen(req_syn, timeout=90) as resp:
-                    wav_bytes = resp.read()
+                with _VOXCPM_LOCK:
+                    with urllib.request.urlopen(req_syn, timeout=90) as resp:
+                        wav_bytes = resp.read()
                 if len(wav_bytes) > 512:
                     raw_wav.write_bytes(wav_bytes)
                     conv = subprocess.run(
@@ -1635,7 +1667,7 @@ def assign_midpoint_boundaries(units: list[dict], video_duration: float) -> list
 
 def split_burmese_balanced(text: str) -> tuple[str, str]:
     """Split Burmese text cleanly into two balanced halves at natural phrase or syllable boundaries."""
-    text = text.strip()
+    text = clean_burmese_narration(text)
     if len(text) <= 1:
         return text, ""
     mid = len(text) // 2
@@ -2628,8 +2660,8 @@ def render_smart_sync_video(
     final_duration = probe_duration(output_path)
     file_size_mb = output_path.stat().st_size / (1024 * 1024)
 
-    update_job(job_id, progress=100,
-               message=f"Complete! {final_duration:.1f}s, {file_size_mb:.1f}MB",
+    update_job(job_id, progress=96,
+               message=f"Rendered {final_duration:.1f}s ({file_size_mb:.1f}MB). Finalizing...",
                status="completed",
                output_file=str(output_path),
                output_duration=round(final_duration, 1),
@@ -3131,7 +3163,14 @@ def run_oneclick_pipeline(
             except Exception as gd_err:
                 print(f"[GDrive] Auto-save failed for {job_id}: {gd_err}")
 
-        update_job(job_id, status="completed", progress=100)
+        final_dur = _job_store.get(job_id, {}).get("output_duration")
+        final_mb = _job_store.get(job_id, {}).get("output_size_mb")
+        done_msg = (
+            f"Complete! {float(final_dur):.1f}s, {final_mb}MB"
+            if final_dur and final_mb
+            else "Complete!"
+        )
+        update_job(job_id, status="completed", progress=100, message=done_msg)
 
     except Exception as e:
         traceback.print_exc()
