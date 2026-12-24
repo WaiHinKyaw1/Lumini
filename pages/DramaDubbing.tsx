@@ -417,14 +417,15 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                     <div
                       style={{
                         position: 'absolute',
-                        top: `${blurPosition - blurThickness / 2}%`,
+                        top: `${Math.max(0, Math.min(100 - blurThickness, blurPosition - blurThickness / 2))}%`,
                         height: `${blurThickness}%`,
                         left: '6%',
                         width: '88%',
                         backdropFilter: `blur(${Math.max(2, Math.round(blurIntensity * 0.35))}px)`,
                         WebkitBackdropFilter: `blur(${Math.max(2, Math.round(blurIntensity * 0.35))}px)`,
+                        backgroundColor: `rgba(0, 0, 0, ${Math.min(0.60, Math.max(0.12, (blurIntensity / 100) * 0.60))})`,
                       }}
-                      className="bg-black/30 flex items-center justify-center pointer-events-none z-10"
+                      className="flex items-center justify-center pointer-events-none z-10"
                     />
                   )}
 

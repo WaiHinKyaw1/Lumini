@@ -85,7 +85,7 @@ export interface OneClickStartResponse {
 
 export interface OneClickJobStatus {
   job_id: string;
-  status: 'queued' | 'processing' | 'completed' | 'failed';
+  status: 'queued' | 'processing' | 'awaiting_review' | 'completed' | 'failed';
   step: string;
   progress: number;
   message: string;
@@ -244,6 +244,7 @@ export interface OneClickJobOptions {
   sourceLang?: 'auto' | 'zh' | 'en';
   dubbingMode?: 'drama_dialogue' | 'drama_recap' | 'movie_recap';
   bgmVolume?: number;
+  reviewScript?: boolean;
 }
 
 export const extractCleanUrl = (raw: string): string => {
@@ -407,6 +408,9 @@ export async function startOneClickJob(
   }
   if (options.dubbingMode) {
     formData.append('dubbing_mode', options.dubbingMode);
+  }
+  if (options.reviewScript) {
+    formData.append('review_script', 'true');
   }
   if (options.bgmVolume !== undefined) {
     formData.append('bgm_volume', String(options.bgmVolume));
@@ -621,4 +625,24 @@ export async function publishOneClickToFacebook(
     throw new Error(data.detail || `Facebook publish failed (${resp.status})`);
   }
   return data;
+}
+
+/**
+ * Resume a job paused at `awaiting_review` with user-edited Burmese script segments.
+ */
+export async function resumeOneClickScript(
+  jobId: string,
+  segments: Array<{ start: number; end: number; narration: string; [key: string]: unknown }>
+): Promise<OneClickStartResponse> {
+  const formData = new FormData();
+  formData.append('segments_json', JSON.stringify(segments));
+  const resp = await fetch(`${getBaseUrl()}/api/oneclick/resume-script/${encodeURIComponent(jobId)}`, {
+    method: 'POST',
+    body: formData,
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    throw new Error(data.detail || `Failed to resume render (${resp.status})`);
+  }
+  return data as OneClickStartResponse;
 }

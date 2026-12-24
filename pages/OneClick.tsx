@@ -18,6 +18,7 @@ import {
   getOneClickDownloadUrl,
   getOneClickStreamUrl,
   getOneClickTranscript,
+  resumeOneClickScript,
   fetchOneClickUrlVideo,
   getOneClickVoiceSampleUrl,
   extractCleanUrl,
@@ -236,6 +237,9 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
   const [transcript, setTranscript] = useState<OneClickTranscript | null>(null);
   const [copiedScript, setCopiedScript] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reviewScript, setReviewScript] = useState(false);
+  const [reviewSegments, setReviewSegments] = useState<Array<{ start: number; end: number; narration: string; [key: string]: unknown }>>([]);
+  const [resumingScript, setResumingScript] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -262,7 +266,17 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
           gdrive_url: status.gdrive_url,
         });
 
-        if (status.status === 'completed' || status.status === 'failed') {
+        if (status.status === 'awaiting_review') {
+          if (pollRef.current) clearInterval(pollRef.current);
+          pollRef.current = null;
+          getOneClickTranscript(targetJobId)
+            .then((tr) => {
+              setTranscript(tr);
+              const segs = Array.isArray(tr?.myanmar_segments) ? tr.myanmar_segments : [];
+              setReviewSegments(segs.map((s) => ({ ...s, narration: s.narration || '' })));
+            })
+            .catch(() => null);
+        } else if (status.status === 'completed' || status.status === 'failed') {
           if (pollRef.current) clearInterval(pollRef.current);
           pollRef.current = null;
           if (status.status === 'completed') {
@@ -940,6 +954,7 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
           voxcpmUrl: voiceMode === 'custom-sample' ? (localStorage.getItem('LUMINI_VOXCPM_URL') || import.meta.env.VITE_VOXCPM_URL || 'https://actinally-whorled-rikki.ngrok-free.dev') : undefined,
           geminiApiKey: geminiApiKey.trim() || undefined,
           enableIntroHook: false,
+          reviewScript,
         },
         (pct, loaded, total) => {
           setUploadProgress(pct);
@@ -2479,6 +2494,70 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                 </div>
               )}
             </div>
+
+            {/* Optional Script Review Toggle */}
+            {!isUploading && !isProcessing && !isCompleted && (
+              <label className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs text-slate-700 dark:text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={reviewScript}
+                  onChange={(e) => setReviewScript(e.target.checked)}
+                  className="accent-indigo-600 rounded"
+                />
+                <span>Voiceover မထုတ်ခင် မြန်မာစာ Script ကို အရင်စစ်ဆေး/ပြင်ဆင်မည် (Review Script)</span>
+              </label>
+            )}
+
+            {/* Inline Script Review & Edit Panel */}
+            {jobStatus?.status === 'awaiting_review' && jobId && (
+              <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-amber-500">
+                    📝 မြန်မာစာ Script စစ်ဆေး/ပြင်ဆင်ရန် ({reviewSegments.length} lines)
+                  </span>
+                </div>
+                <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                  {reviewSegments.map((seg, idx) => (
+                    <div key={idx} className="space-y-1">
+                      <span className="text-[10px] font-mono text-zinc-400">
+                        #{idx + 1} ({Number(seg.start || 0).toFixed(1)}s - {Number(seg.end || 0).toFixed(1)}s)
+                      </span>
+                      <textarea
+                        rows={2}
+                        value={seg.narration}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setReviewSegments((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, narration: val } : item))
+                          );
+                        }}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                      />
+                    </div>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  disabled={resumingScript || reviewSegments.length === 0}
+                  onClick={async () => {
+                    setResumingScript(true);
+                    try {
+                      await resumeOneClickScript(jobId, reviewSegments);
+                      updateQueueJob(jobId, { status: 'queued', progress: 56, message: 'Rendering edited script...' });
+                      toast.success('Script သိမ်းပြီး Render စတင်ပါပြီ');
+                      beginPollingJob(jobId);
+                    } catch (err: any) {
+                      toast.error(err?.message || 'Resume failed');
+                    } finally {
+                      setResumingScript(false);
+                    }
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold transition-colors"
+                >
+                  {resumingScript ? 'Starting Render...' : 'Confirm & Render Video'}
+                </button>
+              </div>
+            )}
 
             {/* In-Progress Notification & Progress Bar */}
             {(isUploading || isProcessing || isFailed) && (

@@ -1,5 +1,8 @@
+import { createUserWithEmailAndPassword, getAuth, signOut, updateProfile } from 'firebase/auth';
 import type { User as FirebaseUser } from 'firebase/auth';
-import { collection, doc, getDocs, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { deleteApp, initializeApp } from 'firebase/app';
+import { collection, doc, getDocs, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import firebaseConfig from '../firebase-applet-config.json';
 import { db } from './firebase';
 import { getBaseUrl } from './oneclickApi';
 
@@ -99,4 +102,55 @@ export async function updateUserCredits(uid: string, credits: number): Promise<v
     credits: safeCredits,
     updatedAt: serverTimestamp(),
   });
+}
+
+/**
+ * Create a new Firebase Auth user + Firestore users/{uid} doc using a secondary app
+ * so the currently signed-in Admin session is never interrupted.
+ */
+export async function adminCreateUserAccount(opts: {
+  email: string;
+  password: string;
+  displayName?: string;
+  initialCredits?: number;
+}): Promise<AdminUserRecord> {
+  const cleanEmail = opts.email.trim();
+  const cleanPassword = opts.password.trim();
+  const safeCredits = Math.max(0, Math.min(1000000, Math.round(opts.initialCredits ?? 100)));
+
+  if (!cleanEmail || cleanPassword.length < 6) {
+    throw new Error('အီးမေးလ်နှင့် အနည်းဆုံး ၆ လုံးရှိသော Password ထည့်သွင်းပေးပါ။');
+  }
+
+  const secondaryName = `admin-create-${Date.now()}`;
+  const secondaryApp = initializeApp(firebaseConfig, secondaryName);
+  try {
+    const secondaryAuth = getAuth(secondaryApp);
+    const cred = await createUserWithEmailAndPassword(secondaryAuth, cleanEmail, cleanPassword);
+    const newUser = cred.user;
+    if (opts.displayName?.trim()) {
+      await updateProfile(newUser, { displayName: opts.displayName.trim() }).catch(() => {});
+    }
+    try {
+      await setDoc(doc(db, 'users', newUser.uid), {
+        id: newUser.uid,
+        email: cleanEmail,
+        credits: safeCredits,
+        totalGenerated: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      // Firestore rule fallback: user doc will be created on first login if admin write fails
+    }
+    await signOut(secondaryAuth).catch(() => {});
+    return {
+      uid: newUser.uid,
+      email: cleanEmail,
+      credits: safeCredits,
+      totalGenerated: 0,
+    };
+  } finally {
+    await deleteApp(secondaryApp).catch(() => {});
+  }
 }

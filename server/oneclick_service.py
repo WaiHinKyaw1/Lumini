@@ -359,6 +359,8 @@ def segment_for_narration(segments: list[dict], max_chunk_sec: float = 4.2, hard
 # ─────────────────────────── Step 3: Gemini Translation ───────────────────────────
 
 _VOXCPM_LOCK = __import__("threading").Lock()
+_RENDER_SEMAPHORE = __import__("threading").Semaphore(2)
+_MAX_CONCURRENT_RENDERS = 2
 
 
 def clean_burmese_narration(text: str) -> str:
@@ -377,6 +379,19 @@ def clean_burmese_narration(text: str) -> str:
     s = re.sub(r"\b[A-Za-z]+\b", " ", s)
     # Clean spacing around Burmese punctuation
     s = re.sub(r"\s+([၊။,!?])", r"\1", s)
+    # Fix unambiguous Burmese spelling & spoken typos
+    typo_fixes = {
+        "ဒါပေမယ့်": "ဒါပေမဲ့",
+        "ပီးတော့": "ပြီးတော့",
+        "အဲ့ဒီ": "အဲဒီ",
+        "အဲ့ဒါ": "အဲဒါ",
+        "မဟုတ်ဖူး": "မဟုတ်ဘူး",
+        "မသိဖူး": "မသိဘူး",
+        "မရှိဖူး": "မရှိဘူး",
+        "မဟုတ်ပါဖူး": "မဟုတ်ပါဘူး",
+    }
+    for wrong, right in typo_fixes.items():
+        s = s.replace(wrong, right)
     s = re.sub(r"\s{2,}", " ", s).strip()
     return s
 
@@ -391,7 +406,7 @@ def translate_with_gemini(
     chunks: list[dict],
     job_dir: Path,
     job_id: str,
-    batch_size: int = 8,
+    batch_size: int = 12,
     dubbing_mode: str = "movie_recap",
     source_lang: str = "auto",
     gemini_api_key: Optional[str] = None,
@@ -457,7 +472,7 @@ def translate_with_gemini(
 ရုပ်ရှင်ကို ပရိသတ် စိတ်ဝင်တစား ရင်ခုန်စွာ နားထောင်နိုင်မည့် သဘာဝကျပြီး ဆွဲဆောင်မှုအပြည့်ရှိသော "ဇာတ်ကြောင်းပြန် မြန်မာစကားပြော (Burmese Narrator Voiceover)" အဖြစ် ပြန်ဆိုပေးရမည်။
 
 အလွန် အရေးကြီးသော စည်းမျဉ်းများ (တိကျစွာ လိုက်နာပါ):
-၁။ King Burma စကားပြောဟန် (Natural Movie Recap Flow):
+၁။ စကားပြောဟန် (Natural Movie Recap Flow):
    - စာအုပ်ကြီး စာစကားများဖြစ်သော "သည်"၊ "၏"၊ "၌"၊ "၍"၊ "သောကြောင့်"၊ "ဖြစ်သည်"၊ "လျက်ရှိသည်"၊ "ရာတွင်"၊ "ခဲ့သည်" များကို လုံးဝ (လုံးဝ) မသုံးရ။
    - စက်ရုပ်ဆန်ဆန် စကားတိုများ ဖြတ်ပြောသလို မဖြစ်စေရ။ သဘာဝကျပြီး စီးဆင်းမှုရှိသော (smooth flow) လူစစ်စစ် ပြောနေသည့်ဟန်ဖြင့် ရေးပါ။
    - ဇာတ်လမ်း ဆက်စပ်မှုရှိစေရန် "အဲဒီနောက်မှာတော့"၊ "ဒီတစ်ခါမှာတော့"၊ "ဒါပေမဲ့လည်း"၊ "ရုတ်တရက်ဆိုသလိုပဲ"၊ "တကယ်တော့"၊ "သူ မထင်မှတ်ထားတာက" စသည့် စကားဆက်များနှင့် "...လိုက်ပါတော့တယ်"၊ "...ဖြစ်သွားခဲ့ပါတယ်"၊ "...တွေ့လိုက်ရတာပါ"၊ "...စတင်ခဲ့ရပါတော့တယ်" စသည့် အဆုံးသတ်များကို သဘာဝကျကျ ထည့်သုံးပါ။
@@ -471,27 +486,35 @@ def translate_with_gemini(
    - ဇာတ်လမ်းအဆက်ကို ချိတ်ဆက်ပေးရန် "အဲဒီနောက်မှာတော့"၊ "ဒါပေမဲ့"၊ "အဲဒီအချိန်မှာ"၊ "မထင်မှတ်ဘဲ"၊ "ဒီလိုနဲ့" စသည့် စကားဆက်များကို အကြောင်းအရာလိုအပ်သည့်နေရာတွင်သာ သဘာဝကျကျ သုံးပါ။ စာကြောင်းတိုင်းတွင် ထပ်ခါတလဲလဲ မသုံးပါနှင့်။
    - အဓိပ္ပာယ်မပြီးခင် ကော်မာ၊ စကားဆက် သို့မဟုတ် နာမ်စားနောက်မှာ စာကြောင်းကို မဖြတ်ပါနှင့်။ အချိန်တံဆိပ်တစ်ခုက ဝါကျအလယ်ကို ဖြတ်မိပါက စာသားအဓိပ္ပာယ်ကို မပြောင်းဘဲ အနီးဆုံးသဘာဝကျသော စာကြောင်းနေရာသို့ ပြန်ညှိပါ။
    - Segment တစ်ခုလျှင် ခန့်မှန်းအားဖြင့် မြန်မာစာလုံး ၁၂–၂၈ လုံးအတွင်း ထိန်းပါ။ လိုအပ်လျှင် subtitle renderer က ၂ ကြောင်းအဖြစ် ပြနိုင်သော်လည်း စကားပြောစာသားကို အတင်းချုံ့ပြီး အဓိပ္ပာယ်မပျက်စေနှင့်။
-၃။ ဇာတ်ကောင်အမည်များ၊ နာမ်စားများနှင့် ဘာသာစကား:
+၃။ ဇာတ်ကောင်အမည်များ၊ နာမ်စားများနှင့် မြန်မာစာသတ်ပုံ (100% Pure & Accurate Burmese):
    - ဇာတ်ကောင်အမည်များကို ဇာတ်လမ်းတစ်လျှောက် တစ်မျိုးတည်း သုံးပါ။ နာမ်စားများကို အကြောင်းအရာနှင့် ကိုက်ညီအောင် သဘာဝကျကျ သုံးပါ။
-   - English ကို တိုက်ရိုက်ဘာသာပြန်သည့် စက်ရုပ်ဆန်သော ဝါကျဖွဲ့စည်းပုံ မသုံးဘဲ မြန်မာ TikTok Movie Recap narrator ပြောသလို ရေးပါ။
-   - Bullet point၊ heading၊ scene description၊ speaker label၊ bracketed note မထည့်ပါနှင့်။ Narration စာသားသက်သက်သာ ပြန်ပေးပါ။
+   - English ကို တိုက်ရိုက်ဘာသာပြန်သည့် စက်ရုပ်ဆန်သော ဝါကျဖွဲ့စည်းပုံ မသုံးဘဲ မြန်မာ TikTok Movie Recap narrator တစ်ယောက် တကယ်ပြောပြနေသလို ရင်ခုန်စိတ်ဝင်စားဖွယ် ရေးပါ (အစပိုင်း Segment ၁–၂ တွင် ပရိသတ် ဆက်ကြည့်ချင်အောင် ဆွဲဆောင်မှုရှိသော Hook စကားပြောဖြင့် စပါ)။
+   - မြန်မာစာလုံးပေါင်း သတ်ပုံ ၁၀၀% မှန်ကန်သော Unicode စစ်စစ်ဖြင့်သာ ရေးပါ ("ဒါပေမဲ့", "အဲဒီ", "ပြီးတော့", "ဖြစ်သွား", "မထင်မှတ်ဘဲ", "ရုတ်တရက်" စသည်ဖြင့် သတ်ပုံမှန်ကန်ပါစေ)။ English စာလုံး၊ တရုတ်စာလုံး၊ Bullet point၊ heading၊ speaker label၊ bracketed note လုံးဝ မထည့်ပါနှင့်။
 Output format: Return ONLY a valid JSON array of objects: [{"id": 1, "mm": "တိုရှင်း လိုရင်း သဘာဝကျသော မြန်မာစကားပြော စာသား"}, ...]"""
 
     translated_chunks = []
 
-    # Process in batches
+    # Process in coherent batches with previous-line continuity
     for batch_start in range(0, len(chunks), batch_size):
         batch_end = min(batch_start + batch_size, len(chunks))
         batch = chunks[batch_start:batch_end]
 
         batch_text = "\n".join(f"[{batch_start + i + 1}] {c['text']}" for i, c in enumerate(batch))
+        prev_tail = "\n".join(
+            f"- {tc['narration']}" for tc in translated_chunks[-2:] if tc.get("narration")
+        )
+        continuity_block = (
+            f"\nPrevious Burmese narration lines (continue seamlessly in tone, names & flow):\n{prev_tail}\n"
+            if prev_tail
+            else ""
+        )
 
-        prompt = f"""Here is the full story context (for name consistency):
+        prompt = f"""Here is the full story context (for name & plot consistency):
 ---
 {full_text}
 ---
-
-Now translate these segments (#{batch_start + 1} to #{batch_end}):
+{continuity_block}
+Now translate these segments (#{batch_start + 1} to #{batch_end}) into engaging, natural, smooth Burmese storytelling with 100% accurate Myanmar spelling:
 {batch_text}
 
 Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
@@ -503,13 +526,13 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
         configured_model = os.environ.get("GEMINI_MODEL", "").strip()
         candidate_models = []
         base_models = [
+            "gemini-3.5-flash",
+            "gemini-3.7-flash",
+            "gemini-flash-latest",
+            "gemini-3.8-flash",
             "gemini-3.5-flash-lite",
             "gemini-3.1-flash-lite",
             "gemini-flash-lite-latest",
-            "gemini-3.8-flash",
-            "gemini-3.7-flash",
-            "gemini-3.5-flash",
-            "gemini-flash-latest",
         ]
         if configured_model and configured_model != "gemini-3.8-flash":
             base_models.insert(0, configured_model)
@@ -526,20 +549,21 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
                         contents=prompt,
                         config={
                             "system_instruction": system_prompt,
-                            "temperature": 0.3,
+                            "temperature": 0.45,
+                            "response_mime_type": "application/json",
                             "thinking_config": {"thinking_budget": 0},
                         }
                     )
                 except Exception as cfg_err:
-                    # Fallback if a model variant rejects thinking_config
+                    # Fallback if a model variant rejects thinking_config or response_mime_type
                     err_low = str(cfg_err).lower()
-                    if any(w in err_low for w in ["thinking", "400", "invalid_argument", "unknown field"]):
+                    if any(w in err_low for w in ["thinking", "mime", "400", "invalid_argument", "unknown field"]):
                         response = client.models.generate_content(
                             model=chosen_model,
                             contents=prompt,
                             config={
                                 "system_instruction": system_prompt,
-                                "temperature": 0.3,
+                                "temperature": 0.45,
                             }
                         )
                     else:
@@ -1753,30 +1777,9 @@ def format_burmese_dialogue_cues(
     if not clean_text:
         return []
 
-    # Fuller subtitle phrase length (~2x longer than before so lines don't feel choppy)
-    ONE_LINE_MAX = 36 if is_portrait else 56
+    # Consistent single-line phrase length (~22 codepoints in portrait, ~40 in landscape)
+    ONE_LINE_MAX = 22 if is_portrait else 40
     total_dur = max(0.5, end_time - start_time)
-
-    # Recursively split into fuller balanced chunks
-    def split_into_one_line_blocks(t: str) -> list[str]:
-        t = t.strip()
-        if not t:
-            return []
-        if len(t) <= ONE_LINE_MAX:
-            return [t]
-        p1, p2 = split_burmese_balanced(t)
-        if p1 and p2 and p1 != t:
-            return split_into_one_line_blocks(p1) + split_into_one_line_blocks(p2)
-        # Fallback: hard cut at ONE_LINE_MAX
-        return [t[:ONE_LINE_MAX].strip(), t[ONE_LINE_MAX:].strip()]
-
-    raw_blocks = [b for b in split_into_one_line_blocks(clean_text) if b]
-    if not raw_blocks:
-        return []
-
-    total_chars = max(1, sum(len(b) for b in raw_blocks))
-    cues_out: list[tuple[float, float, str, int, str]] = []
-    cur_t = start_time
 
     pil_font = None
     if font_path and os.path.isfile(font_path):
@@ -1786,6 +1789,36 @@ def format_burmese_dialogue_cues(
         except Exception:
             pil_font = None
 
+    def _fits_single_line(s: str) -> bool:
+        if len(s) > ONE_LINE_MAX:
+            return False
+        if pil_font is not None:
+            bbox = pil_font.getbbox(s)
+            if max(1, bbox[2] - bbox[0]) > max_avail_width_px:
+                return False
+        return True
+
+    # Recursively split into balanced single-line chunks that always fit at base_font_size
+    def split_into_one_line_blocks(t: str) -> list[str]:
+        t = t.strip()
+        if not t:
+            return []
+        if _fits_single_line(t) or len(t) <= 8:
+            return [t]
+        p1, p2 = split_burmese_balanced(t)
+        if p1 and p2 and p1 != t and p2 != t:
+            return split_into_one_line_blocks(p1) + split_into_one_line_blocks(p2)
+        mid = max(4, len(t) // 2)
+        return split_into_one_line_blocks(t[:mid].strip()) + split_into_one_line_blocks(t[mid:].strip())
+
+    raw_blocks = [b for b in split_into_one_line_blocks(clean_text) if b]
+    if not raw_blocks:
+        return []
+
+    total_chars = max(1, sum(len(b) for b in raw_blocks))
+    cues_out: list[tuple[float, float, str, int, str]] = []
+    cur_t = start_time
+
     for idx, blk in enumerate(raw_blocks):
         b_len = len(blk)
         if idx == len(raw_blocks) - 1:
@@ -1794,20 +1827,9 @@ def format_burmese_dialogue_cues(
             blk_dur = (b_len / total_chars) * total_dur
             blk_end = min(end_time, cur_t + max(0.3, blk_dur))
 
-        # Measure real rendered width when PIL+raqm is available so Burmese text scales accurately
-        if pil_font is not None:
-            bbox = pil_font.getbbox(blk)
-            needed_px = max(1, bbox[2] - bbox[0])
-        else:
-            needed_px = b_len * (base_font_size * 0.45)
-
+        # Keep font size 100% consistent across every single cue
         eff_fs = base_font_size
-        if needed_px > max_avail_width_px:
-            eff_fs = int(base_font_size * (max_avail_width_px / max(1, needed_px)))
-            eff_fs = max(30, min(base_font_size, eff_fs))
-            formatted_text = f"{{\\fs{eff_fs}}}{blk}"
-        else:
-            formatted_text = blk
+        formatted_text = blk
 
         cues_out.append((round(cur_t, 3), round(blk_end, 3), formatted_text, eff_fs, blk))
         cur_t = blk_end
@@ -1900,8 +1922,7 @@ def generate_burmese_ass(
         font_path = "/usr/share/fonts/truetype/burmese/Myanmar OS Regular v2.2.ttf"
 
     is_portrait = canvas_h > canvas_w
-    font_size = int(canvas_h * 0.030) if is_portrait else int(canvas_h * 0.050)
-    font_size = max(46, min(60, font_size))
+    font_size = 46 if is_portrait else 48
 
     hook_font_size = max(44, int(font_size * 1.25))
     hook_margin_v = int(canvas_h * 0.28 if is_portrait else canvas_h * 0.20)
@@ -1951,7 +1972,7 @@ def generate_burmese_ass(
 ScriptType: v4.00+
 PlayResX: {canvas_w}
 PlayResY: {canvas_h}
-WrapStyle: 0
+WrapStyle: 2
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]
@@ -2519,8 +2540,10 @@ def render_smart_sync_video(
             # Auto-center horizontally matching preview
             blur_x_pos = int(round((canvas_w - blur_w) / 2.0 / 2.0)) * 2
 
-        luma_rad = max(2, min(42, int(b_intense_f * 0.85)))
-        chroma_rad = max(1, int(luma_rad * 0.6))
+        max_luma_rad = max(2, min(blur_w, blur_h) // 2 - 1)
+        max_chroma_rad = max(1, min(blur_w, blur_h) // 4 - 1)
+        luma_rad = max(2, min(42, max_luma_rad, int(b_intense_f * 0.85)))
+        chroma_rad = max(1, min(max_chroma_rad, int(luma_rad * 0.6)))
 
         if width_pct >= 0.98:
             blur_chain = (
@@ -2984,12 +3007,24 @@ def run_oneclick_pipeline(
     dubbing_mode: str = "drama_dialogue",
     gdrive_access_token: Optional[str] = None,
     gdrive_folder_id: Optional[str] = None,
+    review_script: bool = False,
     *args,
     **kwargs,
 ):
-    """Run the complete OneClick Recap pipeline."""
+    """Run the complete OneClick Recap pipeline with EC2 concurrency limit."""
     job_dir = JOBS_DIR / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
+
+    acquired = _RENDER_SEMAPHORE.acquire(blocking=False)
+    if not acquired:
+        update_job(
+            job_id,
+            status="queued",
+            step="queue",
+            progress=1,
+            message=f"Waiting in server queue (max {_MAX_CONCURRENT_RENDERS} concurrent jobs)...",
+        )
+        _RENDER_SEMAPHORE.acquire()
 
     try:
         update_job(job_id, status="processing", step="init", progress=3,
@@ -3064,6 +3099,57 @@ def run_oneclick_pipeline(
         hook_title = thumb_kit["hook_title"]
         thumbnail_prompt = thumb_kit["thumbnail_prompt"]
         update_job(job_id, hook_title=hook_title, thumbnail_prompt=thumbnail_prompt)
+
+        # Optional Script Review Gate: pause before TTS & FFmpeg so user can edit Burmese script
+        if review_script:
+            pending_cfg = {
+                "video_path": str(video_path),
+                "voice": voice,
+                "speed": speed,
+                "ratio": ratio,
+                "enable_subtitles": enable_subtitles,
+                "enable_blur": enable_blur,
+                "blur_position": blur_position,
+                "blur_thickness": blur_thickness,
+                "blur_intensity": blur_intensity,
+                "blur_width": blur_width,
+                "blur_x": blur_x,
+                "subtitle_x": subtitle_x,
+                "subtitle_y": subtitle_y,
+                "subtitle_width": subtitle_width,
+                "subtitle_height": subtitle_height,
+                "subtitle_style": subtitle_style,
+                "subtitle_bg_color": subtitle_bg_color,
+                "subtitle_bg_opacity": subtitle_bg_opacity,
+                "watermark_text": watermark_text,
+                "logo_path": str(logo_path) if logo_path else None,
+                "logo_x": logo_x,
+                "logo_y": logo_y,
+                "logo_align": logo_align,
+                "logo_scale": logo_scale,
+                "logo_opacity": logo_opacity,
+                "include_original_audio": include_original_audio,
+                "bgm_volume": bgm_volume,
+                "voice_sample_path": str(voice_sample_path) if voice_sample_path else None,
+                "voice_id": voice_id,
+                "elevenlabs_api_key": elevenlabs_api_key,
+                "voxcpm_url": voxcpm_url,
+                "hook_title": hook_title,
+                "gdrive_access_token": gdrive_access_token,
+                "gdrive_folder_id": gdrive_folder_id,
+            }
+            (job_dir / "pending_render_config.json").write_text(
+                json.dumps(pending_cfg, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            update_job(
+                job_id,
+                status="awaiting_review",
+                step="script_review",
+                progress=55,
+                message="Script ready! Review & edit Burmese text, then click Confirm & Render.",
+            )
+            return
 
         # Step 5: Voice synthesis (VoxCPM2 GPU Clone -> ElevenLabs -> Smart Acoustic Clone -> Natural Edge TTS)
         tts_results = []
@@ -3177,6 +3263,11 @@ def run_oneclick_pipeline(
         update_job(job_id, status="failed", progress=-1,
                    message=f"Error: {str(e)[:500]}",
                    error=str(e))
+    finally:
+        try:
+            _RENDER_SEMAPHORE.release()
+        except ValueError:
+            pass
 
 
 # ─────────────────────────── API Endpoints ───────────────────────────
@@ -3319,6 +3410,7 @@ async def start_job(
     dubbing_mode: str = Form("drama_dialogue"),
     gdrive_access_token: Optional[str] = Form(default=None),
     gdrive_folder_id: Optional[str] = Form(default=None),
+    review_script: bool = Form(False),
 ):
     """Upload video, use pre-downloaded temp_id, or provide YouTube/TikTok URL and start OneClick pipeline."""
     cleanup_old_jobs()
@@ -3468,6 +3560,7 @@ async def start_job(
         dubbing_mode=dubbing_mode,
         gdrive_access_token=gdrive_access_token,
         gdrive_folder_id=gdrive_folder_id,
+        review_script=review_script,
     )
 
     return {
@@ -4061,6 +4154,161 @@ async def admin_cleanup_jobs(max_age_hours: float = Form(6.0)):
         "deleted_count": deleted_count,
         "freed_mb": round(freed_bytes / (1024 * 1024), 1),
     }
+
+
+def _run_resume_render(job_id: str, translated: list[dict], cfg: dict):
+    """Resume Voiceover + Smart Sync Render + GDrive Upload after Script Review."""
+    job_dir = JOBS_DIR / job_id
+    acquired = _RENDER_SEMAPHORE.acquire(blocking=False)
+    if not acquired:
+        update_job(
+            job_id,
+            status="queued",
+            step="queue",
+            progress=55,
+            message=f"Waiting in server queue (max {_MAX_CONCURRENT_RENDERS} concurrent jobs)...",
+        )
+        _RENDER_SEMAPHORE.acquire()
+
+    try:
+        update_job(job_id, status="processing", step="voice_synthesis", progress=56,
+                   message="Starting voice synthesis with your edited script...")
+        video_path = Path(cfg["video_path"])
+        voice_sample_path = Path(cfg["voice_sample_path"]) if cfg.get("voice_sample_path") else None
+        logo_path = Path(cfg["logo_path"]) if cfg.get("logo_path") else None
+        voice = cfg.get("voice", "my-MM-NilarNeural")
+        speed = cfg.get("speed", "+0%")
+        voxcpm_url = cfg.get("voxcpm_url")
+        elevenlabs_api_key = cfg.get("elevenlabs_api_key")
+        voice_id = cfg.get("voice_id")
+        hook_title = cfg.get("hook_title", "")
+
+        tts_results = []
+        if voice_sample_path and voice_sample_path.is_file():
+            effective_voxcpm = (voxcpm_url or os.environ.get("VOXCPM_URL", "")).strip()
+            if effective_voxcpm and voice_sample_path.parent != VOICE_PRESET_DIR:
+                tts_results = synthesize_voxcpm_tts(
+                    translated, job_dir, job_id, voice_sample_path, effective_voxcpm, speed=speed or "+0%"
+                )
+            el_key = (elevenlabs_api_key or ELEVENLABS_API_KEY or os.environ.get("ELEVENLABS_API_KEY", "")).strip()
+            if not tts_results and el_key:
+                cloned_id = clone_voice_sample(voice_sample_path, el_key)
+                if cloned_id:
+                    tts_results = synthesize_elevenlabs_tts(translated, job_dir, job_id, cloned_id, el_key)
+            if not tts_results:
+                if voice_sample_path.parent == VOICE_PRESET_DIR:
+                    tts_results = synthesize_edge_tts(translated, job_dir, job_id, voice=voice, speed=speed or "+0%")
+                else:
+                    tts_results = synthesize_acoustic_cloned_voice(translated, job_dir, job_id, voice_sample_path, speed=speed or "+0%")
+
+        if not tts_results and voice_id:
+            el_key = (elevenlabs_api_key or ELEVENLABS_API_KEY or os.environ.get("ELEVENLABS_API_KEY", "")).strip()
+            if el_key:
+                tts_results = synthesize_elevenlabs_tts(translated, job_dir, job_id, voice_id, el_key)
+
+        if not tts_results:
+            tts_results = synthesize_edge_tts(translated, job_dir, job_id, voice=voice, speed=speed or "+0%")
+
+        output = render_smart_sync_video(
+            video_path, tts_results, job_dir, job_id,
+            ratio=cfg.get("ratio", "original"),
+            enable_subtitles=cfg.get("enable_subtitles", True),
+            enable_blur=cfg.get("enable_blur", True),
+            blur_position=cfg.get("blur_position", 82.0),
+            blur_thickness=cfg.get("blur_thickness", 14.0),
+            blur_intensity=cfg.get("blur_intensity", 30.0),
+            blur_width=cfg.get("blur_width", 100.0),
+            blur_x=cfg.get("blur_x"),
+            subtitle_x=cfg.get("subtitle_x"),
+            subtitle_y=cfg.get("subtitle_y"),
+            subtitle_width=cfg.get("subtitle_width"),
+            subtitle_height=cfg.get("subtitle_height"),
+            subtitle_style=cfg.get("subtitle_style", "font-akkhayar"),
+            subtitle_bg_color=cfg.get("subtitle_bg_color"),
+            subtitle_bg_opacity=cfg.get("subtitle_bg_opacity", 65.0),
+            watermark_text=cfg.get("watermark_text", ""),
+            logo_path=logo_path,
+            logo_x=cfg.get("logo_x"),
+            logo_y=cfg.get("logo_y", 8.0),
+            logo_align=cfg.get("logo_align", "right"),
+            logo_scale=cfg.get("logo_scale", 12.0),
+            logo_opacity=cfg.get("logo_opacity", 1.0),
+            include_original_audio=cfg.get("include_original_audio", False),
+            bgm_volume=cfg.get("bgm_volume", 0.18),
+            hook_title=hook_title,
+        )
+
+        gdrive_token = cfg.get("gdrive_access_token")
+        gdrive_folder_id = cfg.get("gdrive_folder_id")
+        if gdrive_token and str(gdrive_token).strip() and output and Path(output).is_file():
+            try:
+                update_job(job_id, step="gdrive_upload", progress=97, message="Saving MP4 to Google Drive...")
+                gd_filename = build_gdrive_video_filename(_job_store.get(job_id, {"hook_title": hook_title}), job_id)
+                gd_res = upload_file_to_gdrive(
+                    Path(output),
+                    str(gdrive_token).strip(),
+                    str(gdrive_folder_id).strip() if gdrive_folder_id else None,
+                    filename=gd_filename,
+                )
+                if gd_res.get("web_view_link"):
+                    update_job(job_id, gdrive_url=gd_res["web_view_link"])
+            except Exception as gd_err:
+                print(f"[GDrive] Auto-save failed for {job_id}: {gd_err}")
+
+        final_dur = _job_store.get(job_id, {}).get("output_duration")
+        final_mb = _job_store.get(job_id, {}).get("output_size_mb")
+        done_msg = f"Complete! {float(final_dur):.1f}s, {final_mb}MB" if final_dur and final_mb else "Complete!"
+        update_job(job_id, status="completed", progress=100, message=done_msg)
+    except Exception as e:
+        traceback.print_exc()
+        update_job(job_id, status="failed", progress=-1,
+                   message=f"Error: {str(e)[:500]}", error=str(e))
+    finally:
+        try:
+            _RENDER_SEMAPHORE.release()
+        except ValueError:
+            pass
+
+
+@app.post("/api/oneclick/resume-script/{job_id}")
+async def resume_script_endpoint(
+    job_id: str,
+    background_tasks: BackgroundTasks,
+    segments_json: str = Form(...),
+):
+    """Save user-edited Burmese script segments and resume Voiceover + Render."""
+    job_dir = JOBS_DIR / job_id
+    cfg_path = job_dir / "pending_render_config.json"
+    if not cfg_path.is_file():
+        raise HTTPException(status_code=404, detail="Pending script review job not found.")
+
+    try:
+        edited = json.loads(segments_json)
+        if not isinstance(edited, list) or not edited:
+            raise ValueError("Edited script list is empty.")
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid segments JSON: {e}")
+
+    cleaned_segments = []
+    for seg in edited:
+        if not isinstance(seg, dict):
+            continue
+        narration = clean_burmese_narration(seg.get("narration", ""))
+        if is_clean_burmese(narration):
+            cleaned_segments.append({**seg, "narration": narration})
+
+    if not cleaned_segments:
+        raise HTTPException(status_code=400, detail="At least one valid Burmese segment is required.")
+
+    (job_dir / "timestamp_translations.json").write_text(
+        json.dumps(cleaned_segments, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    update_job(job_id, status="queued", step="voice_synthesis", progress=56,
+               message="Script saved! Starting voiceover & video render...")
+    background_tasks.add_task(_run_resume_render, job_id, cleaned_segments, cfg)
+    return {"job_id": job_id, "status": "queued", "message": "Rendering started with edited script."}
 
 
 # ─────────────────────────── Main ───────────────────────────

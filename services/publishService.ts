@@ -54,7 +54,7 @@ function saveGDriveToken(accessToken: string, expiresInSec = 3500): void {
   } catch {}
 }
 
-export async function connectGoogleDrive(): Promise<string> {
+export async function connectGoogleDrive(silent = false): Promise<string> {
   const clientId = ((import.meta.env.VITE_GOOGLE_DRIVE_CLIENT_ID as string) || DEFAULT_GDRIVE_CLIENT_ID).trim();
 
   await loadGsiScript();
@@ -79,8 +79,23 @@ export async function connectGoogleDrive(): Promise<string> {
         reject(new Error(err?.message || 'Google Drive ချိတ်ဆက်မှု ပယ်ဖျက်ခံရပါသည် (Popup blocked or closed)။'));
       },
     });
-    tokenClient.requestAccessToken({ prompt: 'consent' });
+    tokenClient.requestAccessToken({ prompt: silent ? '' : 'consent' });
   });
+}
+
+/**
+ * Attempt to renew the Google Drive access token silently without re-prompting consent.
+ * Returns null if interactive reconnection is required.
+ */
+export async function refreshGDriveTokenIfNeeded(): Promise<string | null> {
+  const existing = getValidGDriveToken();
+  if (existing) return existing;
+  if (!getGDriveAutoSave()) return null;
+  try {
+    return await connectGoogleDrive(true);
+  } catch {
+    return null;
+  }
 }
 
 export function getValidGDriveToken(): string | null {

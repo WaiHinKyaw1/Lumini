@@ -17,6 +17,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
+  adminCreateUserAccount,
   cleanupAdminJobs,
   fetchAdminJobs,
   fetchAllUsers,
@@ -51,6 +52,12 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, firestoreRole, on
   const [usersError, setUsersError] = useState<string>('');
   const [userSearch, setUserSearch] = useState('');
   const [updatingUid, setUpdatingUid] = useState<string | null>(null);
+  const [showCreateUser, setShowCreateUser] = useState(false);
+  const [newUserEmail, setNewUserEmail] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [newUserName, setNewUserName] = useState('');
+  const [newUserCredits, setNewUserCredits] = useState(100);
+  const [creatingUser, setCreatingUser] = useState(false);
 
   const [ec2Health, setEc2Health] = useState<OneClickHealthResponse | null>(null);
   const [voxOnline, setVoxOnline] = useState<boolean>(false);
@@ -371,17 +378,107 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, firestoreRole, on
                 Firestore User များ၏ Credit ကို တိုက်ရိုက် ထည့်ပေး/ပြင်ဆင်နိုင်ပါသည်။
               </p>
             </div>
-            <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                placeholder="Search email or UID..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-white/10 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-              />
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 sm:w-56">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder="Search email or UID..."
+                  className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-white/10 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreateUser((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" /> Create User
+              </button>
             </div>
           </div>
+
+          {showCreateUser && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setCreatingUser(true);
+                try {
+                  const created = await adminCreateUserAccount({
+                    email: newUserEmail,
+                    password: newUserPassword,
+                    displayName: newUserName,
+                    initialCredits: newUserCredits,
+                  });
+                  setUsers((prev) => [created, ...prev]);
+                  setNewUserEmail('');
+                  setNewUserPassword('');
+                  setNewUserName('');
+                  setNewUserCredits(100);
+                  setShowCreateUser(false);
+                  toast.success(`User ${created.email} ဖွင့်ပြီးပါပြီ (${created.credits} CR)`);
+                } catch (err: any) {
+                  toast.error(err?.message || 'User ဖွင့်၍မရပါ');
+                } finally {
+                  setCreatingUser(false);
+                }
+              }}
+              className="p-4 rounded-xl bg-gray-50 dark:bg-white/[0.02] border border-gray-200/80 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end"
+            >
+              <div>
+                <label className="block text-[10px] font-semibold text-slate-500 dark:text-zinc-400 mb-1">Email *</label>
+                <input
+                  type="email"
+                  required
+                  value={newUserEmail}
+                  onChange={(e) => setNewUserEmail(e.target.value)}
+                  placeholder="user@example.com"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 text-xs text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold text-slate-500 dark:text-zinc-400 mb-1">Password (6+) *</label>
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={newUserPassword}
+                  onChange={(e) => setNewUserPassword(e.target.value)}
+                  placeholder="Min 6 chars"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 text-xs text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold text-slate-500 dark:text-zinc-400 mb-1">Name</label>
+                <input
+                  type="text"
+                  value={newUserName}
+                  onChange={(e) => setNewUserName(e.target.value)}
+                  placeholder="Display name"
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 text-xs text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-semibold text-slate-500 dark:text-zinc-400 mb-1">Credits</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={1000000}
+                  value={newUserCredits}
+                  onChange={(e) => setNewUserCredits(Number(e.target.value))}
+                  className="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 text-xs text-slate-900 dark:text-white"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={creatingUser}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+              >
+                {creatingUser ? 'Creating...' : 'Create Account'}
+              </button>
+            </form>
+          )}
 
           {usersError && (
             <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-600 dark:text-amber-400">
