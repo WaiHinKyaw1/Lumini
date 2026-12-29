@@ -406,7 +406,7 @@ def translate_with_gemini(
     chunks: list[dict],
     job_dir: Path,
     job_id: str,
-    batch_size: int = 12,
+    batch_size: int = 15,
     dubbing_mode: str = "movie_recap",
     source_lang: str = "auto",
     gemini_api_key: Optional[str] = None,
@@ -429,8 +429,8 @@ def translate_with_gemini(
     except ImportError:
         raise RuntimeError("google-genai not installed. Run: pip install google-genai")
 
-    # Build concise story context for Gemini (capped to prevent huge prompts causing 504 DEADLINE_EXCEEDED)
-    full_text = "\n".join(f"[{i+1}] {c['text']}" for i, c in enumerate(chunks))[:2200]
+    # Build full story context for Gemini so character names, plot twists & ending stay 100% consistent
+    full_text = "\n".join(f"[{i+1}] {c['text']}" for i, c in enumerate(chunks))[:5000]
 
     mode_str = str(dubbing_mode or "movie_recap").strip().lower()
 
@@ -468,29 +468,26 @@ def translate_with_gemini(
    - Return ONLY a valid JSON array: [{"id": 1, "mm": "တိုရှင်း လိုရင်း မြန်မာဇာတ်လမ်းပြော စာသား"}, ...]
    - No markdown fences outside JSON, no explanation, no English."""
     else:
-        system_prompt = """သင်သည် မြန်မာနိုင်ငံတွင် အလွန်နာမည်ကြီးသော TikTok & Facebook Movie Recap Channel (ဥပမာ- King Burma, Channel 99, Movie Guide) တို့၏ ထိပ်တန်း ဇာတ်လမ်းပြောပြသူ (Master Movie Storyteller & Narrator) ဖြစ်သည်။
-ရုပ်ရှင်ကို ပရိသတ် စိတ်ဝင်တစား ရင်ခုန်စွာ နားထောင်နိုင်မည့် သဘာဝကျပြီး ဆွဲဆောင်မှုအပြည့်ရှိသော "ဇာတ်ကြောင်းပြန် မြန်မာစကားပြော (Burmese Narrator Voiceover)" အဖြစ် ပြန်ဆိုပေးရမည်။
+        system_prompt = """သင်သည် မြန်မာနိုင်ငံတွင် ကြည့်ရှုသူ သိန်းချီရှိသော ထိပ်တန်း TikTok & Facebook Movie Recap Storyteller ဖြစ်သည်။
+မူရင်း ဗီဒီယို Transcript ကို ပရိသတ် တစ်စက္ကန့်မှ မပျင်းရအောင်၊ စက်ရုပ်လုံးဝမဆန်ဘဲ တကယ့်လူတစ်ယောက်က စိတ်ဝင်စားဖွယ် ဇာတ်လမ်းပြောပြနေသည့် ဟန်အတိုင်း "မြန်မာစကားပြော Movie Recap Script" အဖြစ် ပြန်လည်ဖန်တီးပေးရမည်။
 
-အလွန် အရေးကြီးသော စည်းမျဉ်းများ (တိကျစွာ လိုက်နာပါ):
-၁။ စကားပြောဟန် (Natural Movie Recap Flow):
-   - စာအုပ်ကြီး စာစကားများဖြစ်သော "သည်"၊ "၏"၊ "၌"၊ "၍"၊ "သောကြောင့်"၊ "ဖြစ်သည်"၊ "လျက်ရှိသည်"၊ "ရာတွင်"၊ "ခဲ့သည်" များကို လုံးဝ (လုံးဝ) မသုံးရ။
-   - စက်ရုပ်ဆန်ဆန် စကားတိုများ ဖြတ်ပြောသလို မဖြစ်စေရ။ သဘာဝကျပြီး စီးဆင်းမှုရှိသော (smooth flow) လူစစ်စစ် ပြောနေသည့်ဟန်ဖြင့် ရေးပါ။
-   - ဇာတ်လမ်း ဆက်စပ်မှုရှိစေရန် "အဲဒီနောက်မှာတော့"၊ "ဒီတစ်ခါမှာတော့"၊ "ဒါပေမဲ့လည်း"၊ "ရုတ်တရက်ဆိုသလိုပဲ"၊ "တကယ်တော့"၊ "သူ မထင်မှတ်ထားတာက" စသည့် စကားဆက်များနှင့် "...လိုက်ပါတော့တယ်"၊ "...ဖြစ်သွားခဲ့ပါတယ်"၊ "...တွေ့လိုက်ရတာပါ"၊ "...စတင်ခဲ့ရပါတော့တယ်" စသည့် အဆုံးသတ်များကို သဘာဝကျကျ ထည့်သုံးပါ။
-   - "ပေါ့"၊ "ဗျာ"၊ "ဗျ"၊ "ပေါ့ဗျာ" စသည့် စကားလုံးများကို ဝါကျတိုင်းတွင် ထပ်ခါတလဲလဲ အလွန်အကျွံ မသုံးရ။
-   - ဥပမာကောင်း: "အဲဒီနောက်မှာတော့ ဂျွန်တစ်ယောက် အခန်းထဲ ဝင်လာခဲ့ပါတယ်။ သူ့သူငယ်ချင်းကို မြင်လိုက်ရတဲ့အခါမှာတော့ သူ အရမ်းကို အံ့ဩသွားခဲ့ရတာပါ။"
-   - ဥပမာကောင်း: "ရဲအရာရှိလည်း အခြေအနေကို ရိပ်မိသွားပြီး သေနတ်ကို ချက်ချင်း ဆွဲထုတ်လိုက်ပါတော့တယ်။"
+အလွန် အရေးကြီးသော စည်းမျဉ်းများ (အတိအကျ လိုက်နာပါ):
+၁။ Reference Viral Recap စတိုင်နှင့် စကားပြော စီးဆင်းမှု (Zero Robotic Style):
+   - Segment #1 ကို ကြည့်သူ ချက်ချင်း စိတ်ဝင်စားသွားမည့် Hook ဝါကျဖြင့် စပါ (ဥပမာ: "တစ်သက်လုံး မြေအောက်မှာပဲ နေခဲ့ရတဲ့ လူသောင်းချီဟာ နောက်ဆုံးတော့..." / "သေသွားတာ သုံးနှစ်ရှိပြီဖြစ်တဲ့ အဘွားက ခရစ္စမတ်နေ့မှာ အိမ်ပြန်ရောက်လာတာကို တွေ့လိုက်ရလို့...")။ "ဟယ်လို ပရိသတ်ကြီး" လို စကားအပို လုံးဝမထည့်ပါနှင့်။
+   - စာအုပ်ကြီး စာစကား ("သည်", "၏", "၌", "၍", "သောကြောင့်", "ဖြစ်သည်", "လျက်ရှိသည်", "ရာတွင်") လုံးဝ မသုံးရ။
+   - ဝါကျတိုင်းကို "...လိုက်ပါတော့တယ်", "...ဖြစ်သွားခဲ့ပါတယ်" ဟု ထပ်ခါတလဲလဲ မပိတ်ဘဲ တကယ့် TikTok Recapper များပြောသည့် ခပ်သွက်သွက် လူပြောအဆုံးသတ်များ ("...တယ်", "...တာပဲ", "...တာပါ", "...နေတယ်", "...သွားတယ်", "...ခဲ့တယ်", "...ကြတယ်", "...တော့မယ်", "...မိတော့တယ်") ကို အလှည့်ကျ သဘာဝကျကျ သုံးပါ။
+   - ရှေ့နောက် အဆက်အစပ် ချောမွေ့စေရန် "ဒါပေမဲ့...", "ဒါပေမဲ့ အဲဒီအချိန်မှာပဲ...", "ထူးဆန်းတာက...", "မကြာခင်မှာပဲ...", "တစ်ချိန်တည်းမှာပဲ...", "ကံကောင်းစွာနဲ့ပဲ...", "အဲဒီအစား...", "နောက်မှ ဆက်ဖြစ်လာတာကို မြင်တော့..." စသည့် စကားဆက်များကို ဇာတ်ကွက်အပြောင်းအလဲနှင့် ကိုက်ညီအောင် ထည့်သုံးပါ။
+   - ဇာတ်ကောင်၏ ခံစားချက်/အတွေး သို့မဟုတ် တိုတိုပြတ်ပြတ် ပြောစကားလေးများကို ဇာတ်ကြောင်းထဲ ညှပ်ထည့်ပြောပေးပါ (ဥပမာ: "ဘာလို့လဲဆိုတော့...", "...မဖြစ်စေချင်လို့...", "...နေမယ်လို့ သူ ထင်လိုက်တယ်")။
 
-၂။ TikTok စာတန်းထိုးနှင့် စကားပြောအဆက်အစပ် (NATURAL CONTINUOUS FLOW):
-   - 9:16 TikTok/Shorts မှာ ဖတ်ရလွယ်အောင် စာကြောင်းကို တိုတိုရှင်းရှင်း ရေးပါ၊ ဒါပေမဲ့ စာကြောင်းတိုင်းကို သီးခြားအဓိပ္ပာယ်ပြည့်တဲ့ ဝါကျအဖြစ် အတင်းဖြတ်မရေးပါနှင့်။
-   - Segment တစ်ခု၏ အဓိပ္ပာယ် မပြီးသေးလျှင် နောက် segment နှင့် သဘာဝကျကျ ဆက်သွားစေရန် ဝါကျဖွဲ့စည်းပုံ၊ နာမ်စားနှင့် စကားဆက်များကို ထိန်းထားပါ။
-   - ဇာတ်လမ်းအဆက်ကို ချိတ်ဆက်ပေးရန် "အဲဒီနောက်မှာတော့"၊ "ဒါပေမဲ့"၊ "အဲဒီအချိန်မှာ"၊ "မထင်မှတ်ဘဲ"၊ "ဒီလိုနဲ့" စသည့် စကားဆက်များကို အကြောင်းအရာလိုအပ်သည့်နေရာတွင်သာ သဘာဝကျကျ သုံးပါ။ စာကြောင်းတိုင်းတွင် ထပ်ခါတလဲလဲ မသုံးပါနှင့်။
-   - အဓိပ္ပာယ်မပြီးခင် ကော်မာ၊ စကားဆက် သို့မဟုတ် နာမ်စားနောက်မှာ စာကြောင်းကို မဖြတ်ပါနှင့်။ အချိန်တံဆိပ်တစ်ခုက ဝါကျအလယ်ကို ဖြတ်မိပါက စာသားအဓိပ္ပာယ်ကို မပြောင်းဘဲ အနီးဆုံးသဘာဝကျသော စာကြောင်းနေရာသို့ ပြန်ညှိပါ။
-   - Segment တစ်ခုလျှင် ခန့်မှန်းအားဖြင့် မြန်မာစာလုံး ၁၂–၂၈ လုံးအတွင်း ထိန်းပါ။ လိုအပ်လျှင် subtitle renderer က ၂ ကြောင်းအဖြစ် ပြနိုင်သော်လည်း စကားပြောစာသားကို အတင်းချုံ့ပြီး အဓိပ္ပာယ်မပျက်စေနှင့်။
-၃။ ဇာတ်ကောင်အမည်များ၊ နာမ်စားများနှင့် မြန်မာစာသတ်ပုံ (100% Pure & Accurate Burmese):
-   - ဇာတ်ကောင်အမည်များကို ဇာတ်လမ်းတစ်လျှောက် တစ်မျိုးတည်း သုံးပါ။ နာမ်စားများကို အကြောင်းအရာနှင့် ကိုက်ညီအောင် သဘာဝကျကျ သုံးပါ။
-   - English ကို တိုက်ရိုက်ဘာသာပြန်သည့် စက်ရုပ်ဆန်သော ဝါကျဖွဲ့စည်းပုံ မသုံးဘဲ မြန်မာ TikTok Movie Recap narrator တစ်ယောက် တကယ်ပြောပြနေသလို ရင်ခုန်စိတ်ဝင်စားဖွယ် ရေးပါ (အစပိုင်း Segment ၁–၂ တွင် ပရိသတ် ဆက်ကြည့်ချင်အောင် ဆွဲဆောင်မှုရှိသော Hook စကားပြောဖြင့် စပါ)။
-   - မြန်မာစာလုံးပေါင်း သတ်ပုံ ၁၀၀% မှန်ကန်သော Unicode စစ်စစ်ဖြင့်သာ ရေးပါ ("ဒါပေမဲ့", "အဲဒီ", "ပြီးတော့", "ဖြစ်သွား", "မထင်မှတ်ဘဲ", "ရုတ်တရက်" စသည်ဖြင့် သတ်ပုံမှန်ကန်ပါစေ)။ English စာလုံး၊ တရုတ်စာလုံး၊ Bullet point၊ heading၊ speaker label၊ bracketed note လုံးဝ မထည့်ပါနှင့်။
-Output format: Return ONLY a valid JSON array of objects: [{"id": 1, "mm": "တိုရှင်း လိုရင်း သဘာဝကျသော မြန်မာစကားပြော စာသား"}, ...]"""
+၂။ Whisper ဖြတ်တောက်မှု ပြင်ဆင်ခြင်းနှင့် ရှေ့နောက် ချိတ်ဆက်မှု:
+   - Batch ထဲရှိ Segment အားလုံးကို အစအဆုံး ဇာတ်လမ်းတစ်ပုဒ်အနေဖြင့် အရင်ဖတ်ပါ။ English စာကြောင်းတစ်ကြောင်းကို Whisper က [i] နဲ့ [i+1] မှာ တစ်ဝက်စီ ဖြတ်ထားပါက တစ်လုံးချင်း တိုက်ရိုက် ဘာသာမပြန်ဘဲ မြန်မာဝါကျ ရှေ့နောက် အဓိပ္ပာယ် ချောမွေ့သွားအောင် segment ၂ ခုကြား မျှဝေ ချိတ်ဆက်ရေးပါ။
+   - Segment တစ်ခုလျှင် စာတန်းထိုး 1 Line ဖတ်ရလွယ်အောင် မြန်မာစာလုံး ၁၂–၂၆ လုံးခန့် ထိန်းထားပါ။
+
+၃။ ၁၀၀% မှန်ကန်သော မြန်မာစာ သတ်ပုံ & Unicode:
+   - ဇာတ်ကောင်အမည်နှင့် နာမ်စားများကို အစမှအဆုံး တစ်မျိုးတည်း ညီညွတ်စွာ သုံးပါ။
+   - မြန်မာစာလုံးပေါင်း သတ်ပုံ ၁၀၀% မှန်ကန်သော Unicode စစ်စစ်ဖြင့်သာ ရေးပါ ("ဒါပေမဲ့", "အဲဒီ", "ပြီးတော့", "ဖြစ်သွား", "မထင်မှတ်ဘဲ", "ရုတ်တရက်", "ချက်ချင်း", "မဟုတ်ဘူး")။
+   - English စာလုံး၊ တရုတ်စာလုံး၊ Bullet point၊ Speaker label (Narrator:)၊ [1] နံပါတ်နှင့် Markdown များ လုံးဝ မထည့်ပါနှင့်။
+Output format: Return ONLY a valid JSON array: [{"id": 1, "mm": "ဆွဲဆောင်မှုရှိပြီး ရှေ့နောက်ဆက်စပ်နေသော မြန်မာစကားပြော စာသား"}, ...]"""
 
     translated_chunks = []
 
@@ -680,6 +677,55 @@ Return ONLY valid JSON array: [{{"id": {batch_start + 1}, "mm": "..."}}, ...]"""
     # Sort by start time and only keep segments with valid Burmese narration
     translated_chunks = [tc for tc in final_translated if is_clean_burmese(tc.get("narration", ""))]
     translated_chunks.sort(key=lambda x: x["start"])
+
+    # Full-Script Narrative Flow & Burmese Spelling Polish Pass (for Movie/Drama Recap modes)
+    if translated_chunks and mode_str != "drama_dialogue" and len(translated_chunks) <= 75:
+        try:
+            update_job(job_id, progress=53, message="Polishing Burmese narrative flow & spelling...")
+            review_items = [
+                {"id": idx + 1, "src": str(tc.get("text", ""))[:140], "mm": tc["narration"]}
+                for idx, tc in enumerate(translated_chunks)
+            ]
+            polish_prompt = (
+                "Review and polish this complete Burmese Movie Recap narration script so it flows seamlessly like a top Myanmar TikTok Movie Recapper (engaging, dramatic, natural spoken Burmese, zero robotic phrasing, zero repetitive endings, consistent character names, and 100% accurate Myanmar Unicode spelling).\n"
+                "Rules:\n"
+                "1. Preserve exact segment count & IDs (1..N). Make Segment #1 an intriguing immediate hook matching `src`.\n"
+                "2. Smooth abrupt transitions across adjacent IDs using natural connectors (ဒါပေမဲ့, မကြာခင်မှာပဲ, တစ်ချိန်တည်းမှာပဲ, ထူးဆန်းတာက, ကံကောင်းစွာနဲ့ပဲ) and crisp spoken endings (တယ်, တာပဲ, သွားတယ်, နေတယ်, ခဲ့တယ်).\n"
+                "3. Fix ALL Myanmar typos/unnatural grammar/literal translation stiffness while keeping each line concise (12-26 Burmese chars) and faithful to `src` meaning.\n"
+                "4. Return ONLY a JSON array: [{\"id\": 1, \"mm\": \"...\"}, ...]\n\n"
+                f"Segments:\n{json.dumps(review_items, ensure_ascii=False)}"
+            )
+            polish_models = ["gemini-3.5-flash", "gemini-3.7-flash", "gemini-flash-latest", "gemini-3.8-flash"]
+            for p_model in polish_models:
+                try:
+                    pr = client.models.generate_content(
+                        model=p_model,
+                        contents=polish_prompt,
+                        config={"temperature": 0.35, "response_mime_type": "application/json"},
+                    )
+                    pm = re.search(r"\[[\s\S]*\]", pr.text.strip())
+                    if pm:
+                        polished_list = json.loads(pm.group())
+                        if isinstance(polished_list, list):
+                            p_map = {
+                                int(item.get("id", 0)): clean_burmese_narration(item.get("mm", ""))
+                                for item in polished_list
+                                if isinstance(item, dict) and item.get("id")
+                            }
+                            updated_count = 0
+                            for idx, tc in enumerate(translated_chunks):
+                                cand = p_map.get(idx + 1, "")
+                                if is_clean_burmese(cand):
+                                    tc["narration"] = cand
+                                    updated_count += 1
+                            if updated_count > 0:
+                                print(f"[GeminiPolish] Polished {updated_count}/{len(translated_chunks)} segments via {p_model}")
+                                break
+                except Exception as pe:
+                    print(f"[GeminiPolish] {p_model} fallback: {str(pe)[:100]}")
+                    continue
+        except Exception as polish_err:
+            print(f"[GeminiPolish] Skipped polish pass safely: {polish_err}")
 
     # Save translations
     translations_path = job_dir / "timestamp_translations.json"

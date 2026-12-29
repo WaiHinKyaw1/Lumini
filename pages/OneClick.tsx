@@ -1197,6 +1197,39 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
             )}
           </div>
 
+          {/* Completed Burmese Script Copy Box */}
+          {transcript?.myanmar_segments && transcript.myanmar_segments.length > 0 && (
+            <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                  ထုတ်ပေးထားသော မြန်မာစာ Script ({transcript.myanmar_segments.length} lines)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const text = transcript.myanmar_segments.map((s) => s.narration).filter(Boolean).join('\n');
+                    navigator.clipboard.writeText(text);
+                    setCopiedScript(true);
+                    toast.success('Script အပြည့်အစုံ Copy ယူပြီးပါပြီ');
+                    setTimeout(() => setCopiedScript(false), 2000);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-[11px] font-bold transition-colors"
+                >
+                  {copiedScript ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedScript ? 'Copied' : 'Copy Full Script'}</span>
+                </button>
+              </div>
+              <div className="max-h-48 overflow-y-auto space-y-1.5 text-xs text-slate-700 dark:text-zinc-300 bg-slate-50 dark:bg-zinc-950/60 p-2.5 rounded-xl border border-slate-200/70 dark:border-zinc-800 select-all">
+                {transcript.myanmar_segments.map((seg, idx) => (
+                  <div key={idx} className="leading-relaxed">
+                    <span className="text-[10px] font-mono text-slate-400 mr-1.5">#{idx + 1}</span>
+                    <span>{seg.narration}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {jobId && (
             <SocialPublishCard
               jobId={jobId}
@@ -2511,17 +2544,42 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
             {/* Inline Script Review & Edit Panel */}
             {jobStatus?.status === 'awaiting_review' && jobId && (
               <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold text-amber-500">
                     📝 မြန်မာစာ Script စစ်ဆေး/ပြင်ဆင်ရန် ({reviewSegments.length} lines)
                   </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const txt = reviewSegments.map((s) => s.narration).filter(Boolean).join('\n');
+                        navigator.clipboard.writeText(txt);
+                        toast.success('Script အားလုံး Copy ယူပြီးပါပြီ');
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 text-[11px] font-bold transition-colors"
+                    >
+                      <Copy className="w-3 h-3" /> Copy All Script
+                    </button>
+                  </div>
                 </div>
                 <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
                   {reviewSegments.map((seg, idx) => (
                     <div key={idx} className="space-y-1">
-                      <span className="text-[10px] font-mono text-zinc-400">
-                        #{idx + 1} ({Number(seg.start || 0).toFixed(1)}s - {Number(seg.end || 0).toFixed(1)}s)
-                      </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono text-zinc-400">
+                          #{idx + 1} ({Number(seg.start || 0).toFixed(1)}s - {Number(seg.end || 0).toFixed(1)}s)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(seg.narration || '');
+                            toast.success(`#${idx + 1} Copy ယူပြီးပါပြီ`);
+                          }}
+                          className="text-[10px] font-semibold text-indigo-400 hover:underline flex items-center gap-0.5"
+                        >
+                          <Copy className="w-2.5 h-2.5" /> Copy
+                        </button>
+                      </div>
                       <textarea
                         rows={2}
                         value={seg.narration}
