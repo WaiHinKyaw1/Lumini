@@ -238,8 +238,96 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
   const [copiedScript, setCopiedScript] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reviewScript, setReviewScript] = useState(false);
-  const [reviewSegments, setReviewSegments] = useState<Array<{ start: number; end: number; narration: string; [key: string]: unknown }>>([]);
+  const [reviewSegments, setReviewSegments] = useState<Array<{ start: number; end: number; narration: string;[key: string]: unknown }>>([]);
   const [resumingScript, setResumingScript] = useState(false);
+  const [showBulkPaste, setShowBulkPaste] = useState(false);
+  const [bulkScriptText, setBulkScriptText] = useState('');
+
+  const applyBulkScriptText = (rawInput: string) => {
+    const trimmed = rawInput.trim();
+    if (!trimmed) {
+      toast.error('ပြင်ထားသော Script စာသား ထည့်သွင်းပေးပါ');
+      return;
+    }
+    let lines = trimmed
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    // If user pasted a single paragraph with Myanmar sentence endings (။), split into lines
+    if (lines.length === 1 && lines[0].length > 40 && lines[0].includes('။')) {
+      lines = lines[0]
+        .split(/(?<=။)\s*/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+    }
+
+    if (lines.length === 0) {
+      toast.error('Script စာကြောင်း မတွေ့ပါ');
+      return;
+    }
+
+    // Check if lines carry explicit #N / [N] / N. indices matching existing segments
+    const indexedUpdates = new Map<number, string>();
+    const cleanedLines = lines.map((line) => {
+      const m = line.match(/^(?:#|\[)?(\d+)(?:\]|\.|(?::|-)\s*)?\s+(.*)$/);
+      if (m) {
+        const idx = Number(m[1]) - 1;
+        const body = m[2].trim();
+        if (idx >= 0 && idx < reviewSegments.length && body) {
+          indexedUpdates.set(idx, body);
+        }
+        return body;
+      }
+      return line.replace(/^(?:#\d+|\[\d+\]|\d+[.)])\s*/, '').trim();
+    }).filter(Boolean);
+
+    if (indexedUpdates.size >= Math.max(2, Math.floor(reviewSegments.length * 0.6)) && cleanedLines.length === reviewSegments.length) {
+      setReviewSegments((prev) =>
+        prev.map((seg, idx) => ({ ...seg, narration: indexedUpdates.get(idx) ?? cleanedLines[idx] ?? seg.narration }))
+      );
+      setShowBulkPaste(false);
+      toast.success(`Script ${reviewSegments.length} ကြောင်းလုံး ပြန်ထည့်ပြီးပါပြီ`);
+      return;
+    }
+
+    if (cleanedLines.length === reviewSegments.length) {
+      setReviewSegments((prev) =>
+        prev.map((seg, idx) => ({ ...seg, narration: cleanedLines[idx] || seg.narration }))
+      );
+      setShowBulkPaste(false);
+      toast.success(`Script ${cleanedLines.length} ကြောင်းလုံး ပြန်ထည့်ပြီးပါပြီ`);
+      return;
+    }
+
+    // Different line count: distribute total video timeline proportionally by character count
+    const firstStart = Number(reviewSegments[0]?.start ?? 0);
+    const lastEnd = Math.max(
+      firstStart + 1,
+      Number(reviewSegments[reviewSegments.length - 1]?.end ?? (firstStart + cleanedLines.length * 2.5))
+    );
+    const totalDur = Math.max(1, lastEnd - firstStart);
+    const totalChars = Math.max(1, cleanedLines.reduce((acc, s) => acc + Math.max(1, s.length), 0));
+
+    let cur = firstStart;
+    const remapped = cleanedLines.map((line, i) => {
+      const share = (Math.max(1, line.length) / totalChars) * totalDur;
+      const segStart = Number(cur.toFixed(3));
+      const segEnd = i === cleanedLines.length - 1 ? lastEnd : Number(Math.min(lastEnd, cur + share).toFixed(3));
+      cur = segEnd;
+      const base = reviewSegments[Math.min(i, reviewSegments.length - 1)] || { start: segStart, end: segEnd, narration: '' };
+      return {
+        ...base,
+        start: segStart,
+        end: segEnd,
+        narration: line,
+      };
+    });
+
+    setReviewSegments(remapped);
+    setShowBulkPaste(false);
+    toast.success(`Script အသစ် ${remapped.length} ကြောင်း ချိန်ညှိထည့်သွင်းပြီးပါပြီ`);
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -1196,39 +1284,6 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
               </div>
             )}
           </div>
-
-          {/* Completed Burmese Script Copy Box */}
-          {transcript?.myanmar_segments && transcript.myanmar_segments.length > 0 && (
-            <div className="p-3.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-900 dark:text-white">
-                  ထုတ်ပေးထားသော မြန်မာစာ Script ({transcript.myanmar_segments.length} lines)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const text = transcript.myanmar_segments.map((s) => s.narration).filter(Boolean).join('\n');
-                    navigator.clipboard.writeText(text);
-                    setCopiedScript(true);
-                    toast.success('Script အပြည့်အစုံ Copy ယူပြီးပါပြီ');
-                    setTimeout(() => setCopiedScript(false), 2000);
-                  }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-[11px] font-bold transition-colors"
-                >
-                  {copiedScript ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                  <span>{copiedScript ? 'Copied' : 'Copy Full Script'}</span>
-                </button>
-              </div>
-              <div className="max-h-48 overflow-y-auto space-y-1.5 text-xs text-slate-700 dark:text-zinc-300 bg-slate-50 dark:bg-zinc-950/60 p-2.5 rounded-xl border border-slate-200/70 dark:border-zinc-800 select-all">
-                {transcript.myanmar_segments.map((seg, idx) => (
-                  <div key={idx} className="leading-relaxed">
-                    <span className="text-[10px] font-mono text-slate-400 mr-1.5">#{idx + 1}</span>
-                    <span>{seg.narration}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           {jobId && (
             <SocialPublishCard
@@ -2548,20 +2603,85 @@ const OneClick: React.FC<OneClickProps> = ({ onSpendCredits, onNavigate }) => {
                   <span className="text-xs font-bold text-amber-500">
                     📝 မြန်မာစာ Script စစ်ဆေး/ပြင်ဆင်ရန် ({reviewSegments.length} lines)
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => {
-                        const txt = reviewSegments.map((s) => s.narration).filter(Boolean).join('\n');
+                        const txt = reviewSegments
+                          .map((s, idx) => `#${idx + 1} ${s.narration}`)
+                          .filter(Boolean)
+                          .join('\n');
                         navigator.clipboard.writeText(txt);
-                        toast.success('Script အားလုံး Copy ယူပြီးပါပြီ');
+                        toast.success('Script အားလုံး (#1..#' + reviewSegments.length + ') Copy ယူပြီးပါပြီ');
                       }}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 text-[11px] font-bold transition-colors"
                     >
                       <Copy className="w-3 h-3" /> Copy All Script
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!showBulkPaste && !bulkScriptText) {
+                          setBulkScriptText(reviewSegments.map((s, idx) => `#${idx + 1} ${s.narration}`).join('\n'));
+                        }
+                        setShowBulkPaste((v) => !v);
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-400 text-[11px] font-bold transition-colors"
+                    >
+                      {showBulkPaste ? 'Close Paste Box' : '📋 Paste Edited Script'}
+                    </button>
                   </div>
                 </div>
+
+                {showBulkPaste && (
+                  <div className="p-3 rounded-xl bg-white dark:bg-zinc-950 border border-indigo-500/30 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
+                        ပြင်ပြီးသား Script အားလုံးကို ဒီမှာ Paste ထည့်ပါ
+                      </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const clip = await navigator.clipboard.readText();
+                            if (clip) {
+                              setBulkScriptText(clip);
+                              toast.success('Clipboard မှ ထည့်ပြီးပါပြီ');
+                            }
+                          } catch {
+                            toast.error('Box ထဲသို့ ကိုယ်တိုင် Paste (Ctrl+V) လုပ်ပေးပါ');
+                          }
+                        }}
+                        className="text-[11px] font-bold text-indigo-400 hover:underline"
+                      >
+                        Paste from Clipboard
+                      </button>
+                    </div>
+                    <textarea
+                      rows={6}
+                      value={bulkScriptText}
+                      onChange={(e) => setBulkScriptText(e.target.value)}
+                      placeholder={'#1 ...\n#2 ...\n#3 ...'}
+                      className="w-full px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setBulkScriptText('')}
+                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-rose-500"
+                      >
+                        Clear
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyBulkScriptText(bulkScriptText)}
+                        className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold transition-colors"
+                      >
+                        Apply All Lines
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
                   {reviewSegments.map((seg, idx) => (
                     <div key={idx} className="space-y-1">

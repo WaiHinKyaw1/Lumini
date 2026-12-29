@@ -149,7 +149,7 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
   const handleResetToEnv = async () => {
     const envUrl = resetVoxCPMUrlToEnv();
     setInputVoxcpmUrl(envUrl);
-    toast('⚡ .env URL သို့ ပြန်လည်ပြောင်းလဲလိုက်ပါသည်');
+    toast('.env URL သို့ ပြန်လည်ပြောင်းလဲလိုက်ပါသည်');
     if (envUrl) {
       await handleSaveAndTestVoxCPM(envUrl);
     } else {
@@ -164,7 +164,7 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
     const envUrl = (import.meta.env.VITE_VOXCPM_URL || '').trim();
     setInputVoxcpmUrl(envUrl);
     setVoxcpmCheckMsg({ text: 'သိမ်းဆည်းထားသော Cache URL ကို ရှင်းလင်းပြီးပါပြီ', ok: true });
-    toast('🗑️ Saved URL ရှင်းလင်းပြီးပါပြီ');
+    toast('Saved URL ရှင်းလင်းပြီးပါပြီ');
     void checkVoxCPM();
   };
 
@@ -249,7 +249,7 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
   ];
 
   const NARRATION_TONES = [
-    { id: 'sample_match', name: '🎯 နမူနာအသံ စတိုင် (Sample Tone)', desc: 'နမူနာအသံမှ စကားပြောပုံ၊ ဟန်ပန်နှင့် အသံအနေအထားကို တိုက်ရိုက်ကူးယူမည်' },
+    { id: 'sample_match', name: 'နမူနာအသံ စတိုင် (Sample Tone)', desc: 'နမူနာအသံမှ စကားပြောပုံ၊ ဟန်ပန်နှင့် အသံအနေအထားကို တိုက်ရိုက်ကူးယူမည်' },
     { id: 'recap_trend', name: 'Trending Movie Recap', desc: 'ခေတ်စားနေတဲ့ စတိုင်' },
     { id: 'hype_viral', name: 'Viral Hype', desc: 'အရှိန်ပြင်း ဆွဲဆောင်မှု' },
     { id: 'comedy_laugh', name: 'Comedy Recap', desc: 'ဟာသနှော စောင်းမြောင်း' },
@@ -691,14 +691,14 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
   const selectedChar = characters.find(c => c.id === characterId);
 
   return (
-    <div className="module-page max-w-2xl mx-auto pb-12">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white shadow-sm flex-shrink-0">
-            <Volume2 className="w-4 h-4" />
-          </div>
-          <h1 className="text-lg font-bold text-slate-900 dark:text-white">
+    <div className="module-page max-w-5xl mx-auto pb-20 space-y-5">
+      {/* Header — quiet context + single status control */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-400 dark:text-zinc-500">
+            Audio Studio
+          </span>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white !mb-0">
             Voiceover Studio
           </h1>
         </div>
@@ -707,13 +707,12 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
           <button
             type="button"
             onClick={() => setShowHistory(true)}
-            className="px-3 py-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0c0c0e] text-xs font-semibold text-slate-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
           >
-            <History className="w-3.5 h-3.5" />
+            <History className="w-3.5 h-3.5 text-slate-400" />
             <span>History</span>
           </button>
 
-          {/* Colab GPU Settings Pill */}
           <button
             type="button"
             onClick={() => {
@@ -721,499 +720,473 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
               setVoxcpmCheckMsg(null);
               setIsVoxcpmModalOpen(true);
             }}
-            className={`text-xs font-medium px-3 py-1.5 rounded-full border flex items-center gap-1.5 transition-all ${voxcpmOnline
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-              : 'bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-white/10 hover:border-indigo-400'
+            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors ${voxcpmOnline
+              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+              : 'bg-white dark:bg-[#0c0c0e] text-slate-600 dark:text-zinc-300 border-gray-200 dark:border-white/10 hover:border-indigo-500/40'
               }`}
             title="VoxCPM Colab GPU Server Settings"
           >
-            <span className={`w-2 h-2 rounded-full ${voxcpmOnline ? 'bg-emerald-500' : 'bg-amber-400'}`} />
-            <span>{voxcpmOnline ? 'VoxCPM (Online)' : 'VoxCPM GPU'}</span>
-            <Settings2 className="w-3 h-3 opacity-60" />
+            <span className={`w-2 h-2 rounded-full ${voxcpmOnline ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+            <span>{voxcpmOnline ? `VoxCPM Online${voxcpmLatency ? ` · ${voxcpmLatency}ms` : ''}` : 'VoxCPM Offline'}</span>
+            <Settings2 className="w-3.5 h-3.5 opacity-60" />
           </button>
         </div>
       </div>
 
-      <div className="glass p-5 rounded-2xl border border-slate-200 dark:border-white/10 space-y-4 shadow-xl">
+      {/* Main 2-Column Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left: Script Editor & Generated Output (7 cols) */}
+        <div className="lg:col-span-7 space-y-4">
+          <section className="rounded-2xl bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                  Script
+                </label>
+                <span className="text-[11px] text-slate-400 dark:text-zinc-500 font-mono tabular-nums">
+                  {text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handlePaste}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-white/10 text-[11px] font-medium text-slate-600 dark:text-zinc-300 hover:border-indigo-500/50 hover:text-indigo-500 transition-colors"
+                >
+                  <Clipboard className="w-3 h-3" /> Paste
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClear}
+                  className="px-2.5 py-1 rounded-lg border border-gray-200 dark:border-white/10 text-[11px] font-medium text-slate-500 dark:text-zinc-400 hover:border-rose-500/40 hover:text-rose-500 transition-colors"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
 
-        {/* Script Input */}
-        <div className="space-y-1.5">
-          <div className="flex justify-between items-center">
-            <label className="text-xs font-bold text-slate-700 dark:text-zinc-300">
-              ဇာတ်ညွှန်း (Script)
-            </label>
-            <div className="flex items-center gap-1.5">
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value.slice(0, MAX_CHARS))}
+              placeholder="ဖတ်ကြားလိုသော Movie Recap သို့မဟုတ် Video Script စာသားများကို ရိုက်ထည့်ပါ..."
+              className="w-full h-52 lg:h-72 bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-white/10 rounded-xl p-3.5 text-sm text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-600 focus:border-indigo-500 focus:outline-none transition-colors resize-y leading-relaxed"
+            />
+          </section>
+
+          {/* Processing Indicator */}
+          {isProcessing && (
+            <div className="rounded-2xl bg-white dark:bg-[#0c0c0e] border border-indigo-500/30 p-4 space-y-2.5">
+              <div className="flex items-center justify-between text-xs font-semibold text-indigo-500">
+                <span className="flex items-center gap-2">
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <span>{processingStage || 'အသံဖိုင် ဖန်တီးနေပါသည်...'}</span>
+                </span>
+                {countdown !== null && <span className="font-mono tabular-nums">{countdown}s</span>}
+              </div>
+              <div className="h-1.5 bg-indigo-500/15 rounded-full overflow-hidden">
+                <div className="h-full bg-indigo-600 animate-pulse w-full rounded-full" />
+              </div>
+            </div>
+          )}
+
+          {/* Output Audio Result Card */}
+          {audioUrl && !isProcessing && (
+            <div className="rounded-2xl bg-white dark:bg-[#0c0c0e] border border-emerald-500/30 p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={togglePlayback}
+                  className={`w-11 h-11 rounded-full flex items-center justify-center transition-colors shrink-0 ${isPlaying
+                    ? 'bg-rose-500 text-white'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                    }`}
+                  aria-label={isPlaying ? 'Stop playback' : 'Play generated audio'}
+                >
+                  {isPlaying ? <Square className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current ml-0.5" />}
+                </button>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-sm font-semibold text-slate-900 dark:text-white !mb-0">
+                      အသံဖိုင် အဆင်သင့်ဖြစ်ပါပြီ
+                    </h4>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                      {lastUsedEngine}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 !mb-0">
+                    {selectedChar?.name} · {NARRATION_TONES.find(t => t.id === tone)?.name}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href={audioUrl}
+                  download="recap_voiceover.wav"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download WAV</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setAudioUrl(null)}
+                  className="p-2 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
+                  title="Dismiss"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Error / Fallback Recovery */}
+          {(error || failedVoxcpmError) && (
+            <div className="rounded-2xl bg-rose-500/5 border border-rose-500/20 p-4 space-y-3">
+              <div className="flex items-center gap-2 text-rose-500 font-semibold text-xs">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>အသံဖန်တီးမှု သတိပေးချက်</span>
+              </div>
+              <p className="text-rose-600 dark:text-rose-300 text-xs leading-relaxed !mb-0">
+                {failedVoxcpmError || (
+                  error?.includes('Failed to fetch')
+                    ? 'VoxCPM Colab GPU သို့ ချိတ်ဆက်၍မရပါ (ngrok Tunnel သက်တမ်းကုန်ခြင်း သို့မဟုတ် Offline ဖြစ်နေပါသည်)။ URL အသစ် စစ်ဆေးပေးပါ။'
+                    : error
+                )}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInputVoxcpmUrl(getActiveVoxCPMUrl());
+                    setVoxcpmCheckMsg(null);
+                    setIsVoxcpmModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/15 text-slate-700 dark:text-zinc-200 rounded-lg text-xs font-semibold hover:border-emerald-500/50 transition-colors"
+                >
+                  <Server className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>GPU URL စစ်ဆေးမည်</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFallbackToGemini}
+                  disabled={isProcessing}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Gemini 3.1 ဖြင့် ထုတ်ယူမည်</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Clean Grouped Studio Controls (5 cols) */}
+        <aside className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 divide-y divide-gray-200/80 dark:divide-white/10">
+          {/* 1. Engine */}
+          <div className="p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                Engine
+              </span>
+              <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                {selectedEngine === 'voxcpm'
+                  ? (voxcpmOnline ? 'VoxCPM2 48kHz Active' : 'VoxCPM2 Offline')
+                  : selectedEngine === 'gemini'
+                    ? 'Gemini 3.1 Speech'
+                    : (voxcpmOnline ? 'Auto · VoxCPM2 GPU' : 'Auto · Gemini 3.1')}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-gray-100 dark:bg-black/30 border border-gray-200/80 dark:border-white/10">
               <button
                 type="button"
-                onClick={handlePaste}
-                className="px-2 py-0.5 rounded border border-slate-200 dark:border-white/10 text-[11px] text-slate-600 dark:text-zinc-400 hover:text-indigo-500 hover:border-indigo-500 transition-colors"
+                onClick={() => { setSelectedEngine('auto'); setError(null); }}
+                className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors ${selectedEngine === 'auto'
+                  ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-white shadow-sm'
+                  : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
               >
-                Paste
+                Auto
               </button>
               <button
                 type="button"
-                onClick={handleClear}
-                className="px-2 py-0.5 rounded border border-slate-200 dark:border-white/10 text-[11px] text-slate-600 dark:text-zinc-400 hover:text-rose-500 hover:border-rose-400 transition-colors"
+                onClick={() => {
+                  setSelectedEngine('voxcpm');
+                  setError(null);
+                  if (!voxcpmOnline) {
+                    setInputVoxcpmUrl(getActiveVoxCPMUrl());
+                    setVoxcpmCheckMsg(null);
+                    setIsVoxcpmModalOpen(true);
+                  }
+                }}
+                className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${selectedEngine === 'voxcpm'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
               >
-                Clear
+                <span className={`w-1.5 h-1.5 rounded-full ${voxcpmOnline ? 'bg-emerald-400' : 'bg-zinc-400'}`} />
+                VoxCPM
+              </button>
+              <button
+                type="button"
+                onClick={() => { setSelectedEngine('gemini'); setError(null); }}
+                className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors ${selectedEngine === 'gemini'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+              >
+                Gemini 3.1
               </button>
             </div>
           </div>
-          <textarea
-            value={text}
-            onChange={(e) => setText(e.target.value.slice(0, MAX_CHARS))}
-            placeholder="ဖတ်ကြားလိုသော Movie Recap သို့မဟုတ် Video Script စာသားများကို ရိုက်ထည့်ပါ..."
-            className="w-full h-32 bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl p-3 text-sm text-slate-900 dark:text-zinc-100 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 outline-none transition-all resize-none leading-relaxed"
-          />
-          <div className="flex justify-end text-[11px] text-slate-400 font-mono">
-            <span>{text.length.toLocaleString()} / {MAX_CHARS.toLocaleString()}</span>
-          </div>
-        </div>
 
-        {/* Engine Segment Bar */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10">
-          <button
-            type="button"
-            onClick={() => { setSelectedEngine('auto'); setError(null); }}
-            className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-center ${selectedEngine === 'auto'
-              ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
-              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-          >
-            ⚡ Auto
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedEngine('voxcpm');
-              setError(null);
-              if (!voxcpmOnline) {
-                setInputVoxcpmUrl(getActiveVoxCPMUrl());
-                setVoxcpmCheckMsg(null);
-                setIsVoxcpmModalOpen(true);
-              }
-            }}
-            className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-center flex items-center justify-center gap-1.5 ${selectedEngine === 'voxcpm'
-              ? 'bg-emerald-600 text-white shadow-sm'
-              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-          >
-            <span className={`w-1.5 h-1.5 rounded-full ${voxcpmOnline ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
-            VoxCPM (GPU)
-          </button>
-          <button
-            type="button"
-            onClick={() => { setSelectedEngine('gemini'); setError(null); }}
-            className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-center ${selectedEngine === 'gemini'
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-          >
-            🤖 Gemini 3.1
-          </button>
-        </div>
+          {/* 2. Voice & Tone */}
+          <div className="p-4 space-y-3">
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
+                Voice Character
+              </label>
+              <div className="relative z-30" ref={dropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className="w-full flex items-center justify-between gap-2 px-3 py-2.5 bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-white/10 rounded-xl hover:border-indigo-500/60 transition-colors text-left"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      {selectedChar?.name}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
+                      {selectedChar?.desc}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => selectedChar && handlePreviewVoice(e, selectedChar.id)}
+                    className="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white transition-colors text-[11px] font-semibold inline-flex items-center gap-1 shrink-0"
+                  >
+                    {isPreviewing === selectedChar?.id ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
+                    <span>နားဆင်</span>
+                  </button>
+                </button>
 
-        {/* Voice Model Selection */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 block">
-            အသံ (Voice)
-          </label>
-          <div className="relative z-30" ref={dropdownRef}>
-            <button
-              type="button"
-              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="w-full flex items-center justify-between p-2.5 bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 rounded-xl hover:border-indigo-500 transition-all text-left"
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-slate-900 dark:text-white">
-                  {selectedChar?.name}
-                </span>
-                <span className="text-[11px] text-slate-500 dark:text-zinc-400">
-                  • {selectedChar?.desc}
-                </span>
+                {isDropdownOpen && (
+                  <div className="absolute left-0 right-0 mt-1.5 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-white/15 rounded-xl shadow-2xl overflow-hidden z-50 p-1.5 space-y-1 max-h-60 overflow-y-auto">
+                    {characters.map((char) => (
+                      <div
+                        key={char.id}
+                        onClick={() => { setCharacterId(char.id); setIsDropdownOpen(false); }}
+                        className={`flex items-center justify-between p-2 rounded-lg transition-colors cursor-pointer ${characterId === char.id
+                          ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-300'
+                          : 'hover:bg-gray-100 dark:hover:bg-white/5'
+                          }`}
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                            {char.name} · {char.desc}
+                          </div>
+                          <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">{char.bio}</div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => handlePreviewVoice(e, char.id)}
+                          className="p-1.5 rounded-md border border-gray-200 dark:border-white/10 text-slate-500 dark:text-zinc-400 hover:bg-indigo-600 hover:text-white transition-colors shrink-0"
+                        >
+                          {isPreviewing === char.id ? <Square className="w-3 h-3 fill-current text-rose-500" /> : <Play className="w-3 h-3 fill-current" />}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={(e) => selectedChar && handlePreviewVoice(e, selectedChar.id)}
-                className="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-500 hover:bg-indigo-500 hover:text-white transition-all text-xs font-semibold flex items-center gap-1"
-              >
-                {isPreviewing === selectedChar?.id ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
-                <span>နမူနာနားဆင်</span>
-              </button>
-            </button>
+            </div>
 
-            {isDropdownOpen && (
-              <div className="absolute left-0 right-0 mt-1.5 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/15 rounded-xl shadow-2xl overflow-hidden z-50 p-1.5 space-y-1 max-h-60 overflow-y-auto">
-                {characters.map((char) => (
-                  <div
-                    key={char.id}
-                    onClick={() => { setCharacterId(char.id); setIsDropdownOpen(false); }}
-                    className={`flex items-center justify-between p-2 rounded-lg transition-all cursor-pointer ${characterId === char.id ? 'bg-indigo-500/10 border border-indigo-500/30' : 'hover:bg-slate-100 dark:hover:bg-white/5'
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 block">
+                Narration Tone
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-1.5">
+                {NARRATION_TONES.map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setTone(t.id)}
+                    type="button"
+                    className={`py-2 px-2.5 rounded-lg border text-center transition-colors text-xs font-medium ${tone === t.id
+                      ? 'bg-indigo-600 text-white border-indigo-600 font-semibold'
+                      : 'border-gray-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:border-indigo-500/40 bg-gray-50 dark:bg-black/20'
                       }`}
                   >
-                    <div className="flex flex-col">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white">{char.name} • {char.desc}</span>
-                      <span className="text-[10px] text-slate-500 dark:text-zinc-400">{char.bio}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => handlePreviewVoice(e, char.id)}
-                      className="p-1 rounded-md border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 hover:bg-indigo-500 hover:text-white transition-all"
-                    >
-                      {isPreviewing === char.id ? <Square className="w-3 h-3 fill-current text-rose-500" /> : <Play className="w-3 h-3 fill-current" />}
-                    </button>
-                  </div>
+                    {t.name}
+                  </button>
                 ))}
               </div>
-            )}
-          </div>
-        </div>
-
-        {/* Narration Tone */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 block">
-            စတိုင် (Tone)
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {NARRATION_TONES.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTone(t.id)}
-                type="button"
-                className={`py-2 px-2.5 rounded-xl border text-center transition-all text-xs font-medium ${tone === t.id
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm font-bold'
-                  : 'border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 hover:border-indigo-400 bg-slate-50 dark:bg-black/20'
-                  }`}
-              >
-                {t.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Sample Voice Clone (Optional) */}
-        <div className="space-y-1.5 pt-1">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
-              <span>Voice Clone / Sample (Optional)</span>
-            </label>
-            {analyzedProfile && (
-              <button
-                type="button"
-                onClick={handleClearSample}
-                className="text-[11px] text-rose-500 hover:underline flex items-center gap-1"
-              >
-                <Trash2 className="w-3 h-3" />
-                <span>နမူနာအသံ ဖြုတ်မည်</span>
-              </button>
-            )}
-          </div>
-
-          {!analyzedProfile ? (
-            <div className="grid grid-cols-2 gap-2">
-              <label className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-slate-200 dark:border-white/10 hover:border-indigo-500 bg-slate-50 dark:bg-black/20 cursor-pointer transition-all">
-                <Upload className="w-3.5 h-3.5 text-indigo-500" />
-                <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">အသံဖိုင် တင်မည်</span>
-                <input
-                  type="file"
-                  accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm"
-                  onChange={(e) => e.target.files?.[0] && handleSampleFileUpload(e.target.files[0])}
-                  className="hidden"
-                />
-              </label>
-
-              <button
-                type="button"
-                onClick={isRecording ? handleStopMicRecord : handleMicRecord}
-                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl border transition-all ${isRecording
-                  ? 'border-rose-500 bg-rose-500/10 text-rose-500 animate-pulse'
-                  : 'border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-black/20 hover:border-indigo-500 text-slate-700 dark:text-zinc-300'
-                  }`}
-              >
-                <Mic className={`w-3.5 h-3.5 ${isRecording ? 'text-rose-500' : 'text-indigo-500'}`} />
-                <span className="text-xs font-medium">{isRecording ? 'အသံသွင်း ရပ်မည်' : 'မိုက်ဖြင့် အသံသွင်းမည်'}</span>
-              </button>
             </div>
-          ) : (
-            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 truncate max-w-[180px]">
+          </div>
+
+          {/* 3. Voice Clone (Optional) */}
+          <div className="p-4 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                Voice Clone (Optional)
+              </span>
+              {analyzedProfile && (
+                <button
+                  type="button"
+                  onClick={handleClearSample}
+                  className="text-[11px] font-medium text-rose-500 hover:underline inline-flex items-center gap-1"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>ဖယ်ရှားမည်</span>
+                </button>
+              )}
+            </div>
+
+            {!analyzedProfile ? (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg border border-gray-200 dark:border-white/10 hover:border-indigo-500/50 bg-gray-50 dark:bg-black/20 cursor-pointer transition-colors">
+                  <Upload className="w-3.5 h-3.5 text-indigo-500" />
+                  <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">Sample တင်မည်</span>
+                  <input
+                    type="file"
+                    accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm"
+                    onChange={(e) => e.target.files?.[0] && handleSampleFileUpload(e.target.files[0])}
+                    className="hidden"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={isRecording ? handleStopMicRecord : handleMicRecord}
+                  className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg border transition-colors ${isRecording
+                    ? 'border-rose-500 bg-rose-500/10 text-rose-500'
+                    : 'border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-black/20 hover:border-indigo-500/50 text-slate-700 dark:text-zinc-300'
+                    }`}
+                >
+                  <Mic className={`w-3.5 h-3.5 ${isRecording ? 'text-rose-500' : 'text-indigo-500'}`} />
+                  <span className="text-xs font-medium">{isRecording ? 'ရပ်မည်' : 'Mic ဖြင့်သွင်း'}</span>
+                </button>
+              </div>
+            ) : (
+              <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/25 rounded-xl flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 truncate">
                     {sampleFile?.name || 'Voice Sample'}
                   </span>
                 </div>
                 {sampleAudioUrl && (
-                  <audio controls src={sampleAudioUrl} className="h-6 w-28 opacity-80" />
+                  <audio controls src={sampleAudioUrl} className="h-7 w-28 shrink-0" />
                 )}
               </div>
-
-            </div>
-          )}
-
-          {sampleStatus && (
-            <p className="text-[11px] text-indigo-500 dark:text-indigo-400 text-center font-medium">
-              {sampleStatus}
-            </p>
-          )}
-        </div>
-
-        {/* Speed & Pitch */}
-        <div className="grid grid-cols-2 gap-4 pt-1">
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-zinc-300">
-              <span>Speed</span>
-              <span className="text-indigo-500 font-mono">{voiceSpeed > 0 ? `+${voiceSpeed}%` : `${voiceSpeed}%`}</span>
-            </div>
-            <input
-              type="range" min="-50" max="50" step="5" value={voiceSpeed}
-              onChange={(e) => setVoiceSpeed(parseInt(e.target.value))}
-              className="w-full h-1.5 bg-slate-200 dark:bg-white/10 rounded-full appearance-none cursor-pointer accent-indigo-500"
-            />
-          </div>
-          <div className="space-y-1">
-            <div className="flex justify-between text-xs font-semibold text-slate-700 dark:text-zinc-300">
-              <span>Pitch</span>
-              <span className="text-indigo-500 font-mono">{voicePitch > 0 ? `+${voicePitch}%` : `${voicePitch}%`}</span>
-            </div>
-            <input
-              type="range" min="-50" max="50" step="5" value={voicePitch}
-              onChange={(e) => setVoicePitch(parseInt(e.target.value))}
-              className="w-full h-1.5 bg-slate-200 dark:bg-white/10 rounded-full appearance-none cursor-pointer accent-indigo-500"
-            />
-          </div>
-        </div>
-
-        {/* Processing State */}
-        {isProcessing && (
-          <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl space-y-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-indigo-500">
-              <RefreshCw className="w-4 h-4 animate-spin" />
-              <span>{processingStage || 'အသံဖိုင် ဖန်တီးနေပါသည်...'}</span>
-            </div>
-            <div className="h-1 bg-indigo-500/20 rounded-full overflow-hidden">
-              <div className="h-full bg-indigo-500 animate-pulse w-full" />
-            </div>
-          </div>
-        )}
-
-        {/* Active Engine Live Status Banner */}
-        <div className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition-all ${selectedEngine === 'voxcpm'
-          ? voxcpmOnline
-            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
-            : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400'
-          : selectedEngine === 'gemini'
-            ? 'bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-blue-400'
-            : voxcpmOnline
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
-              : 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-400'
-          }`}>
-          <div className="flex items-center gap-2">
-            <span className={`w-2.5 h-2.5 rounded-full ${(selectedEngine === 'voxcpm' && voxcpmOnline) || (selectedEngine === 'auto' && voxcpmOnline)
-              ? 'bg-emerald-500 animate-pulse'
-              : selectedEngine === 'gemini'
-                ? 'bg-blue-500'
-                : 'bg-rose-500'
-              }`} />
-            <span className="font-semibold">
-              {selectedEngine === 'voxcpm'
-                ? (voxcpmOnline
-                  ? `Active Engine: VoxCPM2 48kHz Colab GPU (${voxcpmLatency ? `${voxcpmLatency}ms` : 'Online'})`
-                  : 'Active Engine: VoxCPM2 GPU (Offline - ချိတ်ဆက်ရန် လိုအပ်သည်)')
-                : selectedEngine === 'gemini'
-                  ? 'Active Engine: Gemini 3.1 Flash Speech'
-                  : (voxcpmOnline
-                    ? 'Auto Mode: VoxCPM2 48kHz GPU (🟢 Online)'
-                    : 'Auto Mode: Gemini 3.1 Speech (VoxCPM Offline ဖြစ်နေသဖြင့်)')}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {selectedEngine === 'voxcpm' && !voxcpmOnline && (
-              <button
-                type="button"
-                onClick={() => {
-                  setInputVoxcpmUrl(getActiveVoxCPMUrl());
-                  setVoxcpmCheckMsg(null);
-                  setIsVoxcpmModalOpen(true);
-                }}
-                className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold shadow-sm transition-all"
-              >
-                ပြန်ချိတ်မည်
-              </button>
             )}
+
+            {sampleStatus && (
+              <p className="text-[11px] text-indigo-500 dark:text-indigo-400 font-medium !mb-0">
+                {sampleStatus}
+              </p>
+            )}
+          </div>
+
+          {/* 4. Delivery & Action */}
+          <div className="p-4 space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs font-medium text-slate-600 dark:text-zinc-300">
+                  <span>Speed</span>
+                  <span className="text-indigo-500 font-mono tabular-nums">
+                    {voiceSpeed > 0 ? `+${voiceSpeed}%` : `${voiceSpeed}%`}
+                  </span>
+                </div>
+                <input
+                  type="range" min="-50" max="50" step="5" value={voiceSpeed}
+                  onChange={(e) => setVoiceSpeed(parseInt(e.target.value))}
+                  className="w-full h-1.5 bg-gray-200 dark:bg-white/10 rounded-full appearance-none cursor-pointer accent-indigo-600"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs font-medium text-slate-600 dark:text-zinc-300">
+                  <span>Pitch</span>
+                  <span className="text-indigo-500 font-mono tabular-nums">
+                    {voicePitch > 0 ? `+${voicePitch}%` : `${voicePitch}%`}
+                  </span>
+                </div>
+                <input
+                  type="range" min="-50" max="50" step="5" value={voicePitch}
+                  onChange={(e) => setVoicePitch(parseInt(e.target.value))}
+                  className="w-full h-1.5 bg-gray-200 dark:bg-white/10 rounded-full appearance-none cursor-pointer accent-indigo-600"
+                />
+              </div>
+            </div>
+
             <button
               type="button"
-              onClick={() => {
-                setInputVoxcpmUrl(getActiveVoxCPMUrl());
-                setVoxcpmCheckMsg(null);
-                setIsVoxcpmModalOpen(true);
-              }}
-              className="text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 transition-colors"
-              title="GPU Settings"
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Generate Action Button */}
-        <div className="pt-1">
-          <button
-            type="button"
-            onClick={handleGenerate}
-            disabled={isProcessing}
-            className={`w-full py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 ${isProcessing
-              ? 'bg-slate-300 dark:bg-zinc-800 text-slate-500 cursor-not-allowed'
-              : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-500/25 active:scale-[0.99]'
-              }`}
-          >
-            {isProcessing ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin" />
-                <span>အသံဖန်တီးနေပါသည်...</span>
-              </>
-            ) : (
-              <>
-                <Volume2 className="w-4 h-4" />
-                <span>
-                  {selectedEngine === 'voxcpm'
-                    ? `VoxCPM2 ဖြင့် အသံဖန်တီးမည် (${CREDIT_COSTS[ContentType.VOICEOVER]} Credits)`
-                    : selectedEngine === 'gemini'
-                      ? `Gemini ဖြင့် အသံဖန်တီးမည် (${CREDIT_COSTS[ContentType.VOICEOVER]} Credits)`
-                      : `Generate Voiceover (${CREDIT_COSTS[ContentType.VOICEOVER]} Credits)`}
-                </span>
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Output Audio Result Card */}
-      {audioUrl && !isProcessing && (
-        <div className="mt-5 glass p-4 rounded-2xl border border-emerald-500/30 flex items-center justify-between gap-4 shadow-xl">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={togglePlayback}
-              className={`w-12 h-12 rounded-full flex items-center justify-center transition-all ${isPlaying
-                ? 'bg-rose-500 text-white animate-pulse'
-                : 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30 hover:scale-105'
+              onClick={handleGenerate}
+              disabled={isProcessing}
+              className={`w-full py-3 rounded-xl text-xs font-bold tracking-wide transition-colors flex items-center justify-center gap-2 ${isProcessing
+                ? 'bg-gray-200 dark:bg-zinc-800 text-slate-500 cursor-not-allowed'
+                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm'
                 }`}
             >
-              {isPlaying ? <Square className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
-            </button>
-            <div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span>အသံဖိုင် အောင်မြင်စွာ ရရှိပါပြီ</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                  {lastUsedEngine}
-                </span>
-              </h4>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">
-                {selectedChar?.name} • {NARRATION_TONES.find(t => t.id === tone)?.name}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <a
-              href={audioUrl}
-              download="recap_voiceover.wav"
-              className="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-emerald-500/20 transition-all"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download</span>
-            </a>
-            <button
-              onClick={() => setAudioUrl(null)}
-              className="p-2 text-slate-400 hover:text-rose-500 rounded-lg hover:bg-slate-100 dark:hover:bg-white/5 transition-all"
-            >
-              <Trash2 className="w-4 h-4" />
+              {isProcessing ? (
+                <>
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <span>အသံဖန်တီးနေပါသည်...</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-4 h-4" />
+                  <span>
+                    {selectedEngine === 'voxcpm'
+                      ? `Generate with VoxCPM2 (${CREDIT_COSTS[ContentType.VOICEOVER]} Credits)`
+                      : selectedEngine === 'gemini'
+                        ? `Generate with Gemini (${CREDIT_COSTS[ContentType.VOICEOVER]} Credits)`
+                        : `Generate Voiceover (${CREDIT_COSTS[ContentType.VOICEOVER]} Credits)`}
+                  </span>
+                </>
+              )}
             </button>
           </div>
-        </div>
-      )}
-
-      {/* Error / Quota Limit Display */}
-      {(error || failedVoxcpmError) && (
-        <div className="mt-4 p-4 bg-rose-500/10 border border-rose-500/20 rounded-xl space-y-2.5 text-center shadow-sm">
-          <div className="flex items-center justify-center gap-1.5 text-rose-500 font-bold text-xs">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>အသံဖန်တီးမှု သတိပေးချက်</span>
-          </div>
-          <p className="text-rose-600 dark:text-rose-400 text-xs font-medium leading-relaxed max-w-xl mx-auto">
-            {failedVoxcpmError || (
-              error?.includes('Failed to fetch')
-                ? 'VoxCPM Colab GPU သို့ ချိတ်ဆက်၍မရပါ (ngrok Tunnel သက်တမ်းကုန်ဆုံးခြင်း သို့မဟုတ် Offline ဖြစ်နေပါသည်)။ URL အသစ် စစ်ဆေးပေးပါ။'
-                : error
-            )}
-          </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                setInputVoxcpmUrl(getActiveVoxCPMUrl());
-                setVoxcpmCheckMsg(null);
-                setIsVoxcpmModalOpen(true);
-              }}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-1.5"
-            >
-              <Server className="w-3.5 h-3.5" />
-              <span>Colab GPU URL စစ်ဆေး/ချိတ်ဆက်မည်</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleFallbackToGemini}
-              disabled={isProcessing}
-              className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-1.5"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Gemini 3.1 Speech ဖြင့် အစားထိုးထုတ်ယူမည် (Fallback)</span>
-            </button>
-          </div>
-        </div>
-      )}
+        </aside>
+      </div>
 
       {/* VoxCPM Colab GPU Connection Modal */}
       {isVoxcpmModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-          <div className="relative w-full max-w-lg bg-white dark:bg-zinc-900 border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-500">
-                  <Server className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="relative w-full max-w-lg bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 rounded-2xl shadow-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-gray-200 dark:border-white/10 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-500">
+                  <Server className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    VoxCPM2 GPU ချိတ်ဆက်မှု မန်နေဂျာ
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white !mb-0">
+                    VoxCPM2 GPU Connection
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">OpenBMB 48kHz Studio Voice Engine</p>
+                  <p className="text-[11px] text-slate-500 dark:text-zinc-400 !mb-0">OpenBMB 48kHz Studio Voice Engine</p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setIsVoxcpmModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition-all"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Server Status Banner */}
             <div className={`p-3 rounded-xl border flex items-center justify-between ${voxcpmOnline
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400'
-              : 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
+              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400'
+              : 'bg-gray-50 dark:bg-white/[0.02] border-gray-200 dark:border-white/10 text-slate-600 dark:text-zinc-300'
               }`}>
-              <div className="flex items-center gap-2.5">
-                <span className={`w-3 h-3 rounded-full ${voxcpmOnline ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
-                <div className="flex flex-col">
-                  <span className="text-xs font-bold">
-                    {voxcpmOnline ? 'GPU Server အဆင်သင့်ဖြစ်နေပါသည် (Online)' : 'GPU Server ချိတ်ဆက်မထားပါ (Offline)'}
-                  </span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${voxcpmOnline ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate">
+                    {voxcpmOnline ? 'GPU Server Online' : 'GPU Server Offline'}
+                  </div>
                   {voxcpmStatus && (
-                    <span className="text-[10px] opacity-80">
-                      {voxcpmStatus.engine} • {voxcpmStatus.device} {voxcpmLatency ? `• ${voxcpmLatency}ms` : ''}
-                    </span>
+                    <div className="text-[10px] opacity-80 truncate">
+                      {voxcpmStatus.engine} · {voxcpmStatus.device} {voxcpmLatency ? `· ${voxcpmLatency}ms` : ''}
+                    </div>
                   )}
                 </div>
               </div>
@@ -1221,16 +1194,59 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
                 type="button"
                 onClick={() => handleSaveAndTestVoxCPM(inputVoxcpmUrl || getActiveVoxCPMUrl())}
                 disabled={isCheckingVoxcpm}
-                className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-current hover:bg-current/10 transition-all flex items-center gap-1"
+                className="px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-current hover:bg-current/10 transition-colors inline-flex items-center gap-1 shrink-0"
               >
                 <RefreshCw className={`w-3 h-3 ${isCheckingVoxcpm ? 'animate-spin' : ''}`} />
-                <span>ပြန်လည်စစ်ဆေးရန်</span>
+                <span>စစ်ဆေးမည်</span>
               </button>
             </div>
 
-            {/* URL Input */}
             <div className="space-y-2">
-
+              <label className="block text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                Colab / ngrok Endpoint URL
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={inputVoxcpmUrl}
+                  onChange={(e) => setInputVoxcpmUrl(e.target.value)}
+                  placeholder="https://....ngrok-free.dev"
+                  className="flex-1 px-3 py-2 rounded-xl bg-gray-50 dark:bg-black/30 border border-gray-200 dark:border-white/10 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="button"
+                  onClick={handlePasteClipboardUrl}
+                  className="px-3 py-2 rounded-xl border border-gray-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:border-indigo-500/50 transition-colors shrink-0"
+                >
+                  Paste
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleResetToEnv}
+                    className="text-[11px] font-medium text-indigo-500 hover:underline"
+                  >
+                    Use Default URL
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearSavedUrl}
+                    className="text-[11px] font-medium text-slate-400 hover:text-rose-500"
+                  >
+                    Clear Cache
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleSaveAndTestVoxCPM()}
+                  disabled={isCheckingVoxcpm}
+                  className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-semibold transition-colors"
+                >
+                  {isCheckingVoxcpm ? 'Testing...' : 'Save & Connect'}
+                </button>
+              </div>
 
               {voxcpmCheckMsg && (
                 <div className={`p-2.5 rounded-xl text-xs font-medium ${voxcpmCheckMsg.ok
@@ -1241,8 +1257,6 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
                 </div>
               )}
             </div>
-
-
           </div>
         </div>
       )}
