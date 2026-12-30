@@ -377,6 +377,9 @@ def clean_burmese_narration(text: str) -> str:
     # Remove markdown & stray ASCII Latin words so TTS/subtitles stay 100% Burmese
     s = re.sub(r"[*_`~#<>\[\]{}|\\\"']+", " ", s)
     s = re.sub(r"\b[A-Za-z]+\b", " ", s)
+    # Strip any foreign non-Myanmar scripts (e.g., Arabic, Hebrew, Tibetan, Cyrillic, Thai)
+    # while keeping Myanmar Unicode, Myanmar Extended, digits, whitespace, and basic punctuation
+    s = re.sub(r"[^\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF0-9\s.,!?…၊။\-()]+", "", s)
     # Clean spacing around Burmese punctuation
     s = re.sub(r"\s+([၊။,!?])", r"\1", s)
     # Fix unambiguous Burmese spelling & spoken typos
@@ -1854,7 +1857,12 @@ def format_burmese_dialogue_cues(
         p1, p2 = split_burmese_balanced(t)
         if p1 and p2 and p1 != t and p2 != t:
             return split_into_one_line_blocks(p1) + split_into_one_line_blocks(p2)
+        combining = set(chr(c) for c in range(0x102B, 0x103F))
         mid = max(4, len(t) // 2)
+        while mid < len(t) and (t[mid] in combining or t[mid - 1] == '\u1039'):
+            mid += 1
+        if mid >= len(t):
+            return [t]
         return split_into_one_line_blocks(t[:mid].strip()) + split_into_one_line_blocks(t[mid:].strip())
 
     raw_blocks = [b for b in split_into_one_line_blocks(clean_text) if b]

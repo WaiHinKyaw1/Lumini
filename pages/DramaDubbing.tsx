@@ -674,7 +674,7 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
               <div className="space-y-2 p-2.5 rounded-xl bg-purple-500/5 border border-purple-500/20">
                 {voiceSampleFile ? (
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="truncate font-semibold text-purple-300">🎵 {voiceSampleFile.name}</span>
+                    <span className="truncate font-semibold text-purple-300">{voiceSampleFile.name}</span>
                     <button
                       type="button"
                       onClick={() => setVoiceSampleFile(null)}
@@ -688,7 +688,7 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                     onClick={() => voiceSampleInputRef.current?.click()}
                     className="border border-dashed border-purple-400/50 rounded-lg p-3 text-center cursor-pointer hover:bg-purple-500/10 transition-all"
                   >
-                    <p className="text-xs font-bold text-purple-300">🎧 Voice Sample (MP3 / WAV) ထည့်ရန် နှိပ်ပါ</p>
+                    <p className="text-xs font-bold text-purple-300">Voice Sample (MP3 / WAV) ထည့်ရန် နှိပ်ပါ</p>
                     <p className="text-[10px] text-zinc-400 mt-0.5">Colab VoxCPM2 GPU (သို့) Cloud Voice Clone ဖြင့် ထုတ်ပေးပါမည်</p>
                   </div>
                 )}
@@ -941,7 +941,7 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                   {jobStatus.hook_title && (
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <span className="text-[10px] font-bold text-amber-400 block">🔥 Hook စာသားအတို:</span>
+                        <span className="text-[10px] font-bold text-amber-400 block">Hook စာသားအတို</span>
                         <span className="font-bold text-white">{jobStatus.hook_title}</span>
                       </div>
                       <button
@@ -959,7 +959,7 @@ const DramaDubbing: React.FC<DramaDubbingProps> = ({ onSpendCredits, onNavigate 
                   {jobStatus.thumbnail_prompt && (
                     <div className="pt-2 border-t border-zinc-800 space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-indigo-400">🎨 Thumbnail Prompt:</span>
+                        <span className="text-[10px] font-bold text-indigo-400">Thumbnail Prompt</span>
                         <button
                           type="button"
                           onClick={() => {

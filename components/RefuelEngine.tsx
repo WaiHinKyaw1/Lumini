@@ -137,7 +137,7 @@ const RefuelEngine: React.FC<RefuelEngineProps> = ({ isOpen, onClose, onAddCredi
           <section>
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold text-slate-700 dark:text-zinc-200 uppercase tracking-wider">နေ့စဉ် Check-In</h3>
-              <span className="text-xs font-semibold text-orange-500 bg-orange-50 dark:bg-orange-500/10 px-2 py-1 rounded-full">🔥 {state.streak} ရက် streak</span>
+              <span className="text-xs font-semibold text-orange-500 bg-orange-50 dark:bg-orange-500/10 px-2 py-1 rounded-full">{state.streak} ရက် streak</span>
             </div>
             <div className="grid grid-cols-7 gap-1.5 mb-3">
               {streakDays.map(d => {

@@ -1628,8 +1628,8 @@ const MovieRecap: React.FC<MovieRecapProps> = ({ onSpendCredits }) => {
                 <div className="space-y-3 pt-1">
                   <div className="p-3.5 rounded-xl bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-transparent border border-indigo-500/20 space-y-3">
                     <div className="flex items-start gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-sm mt-0.5">
-                        ⚡
+                      <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
+                        SYNC
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
@@ -1646,16 +1646,13 @@ const MovieRecap: React.FC<MovieRecapProps> = ({ onSpendCredits }) => {
                     {/* Smart Silence & Dialogue Gap Cut Card */}
                     <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/25 space-y-2">
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm">🎬</span>
-                          <div>
-                            <p className="text-xs font-bold text-slate-800 dark:text-zinc-100">
-                              စကားပြောခန်း / Silence Gaps အလိုအလျောက် ဖြတ်ထုတ်မည်
-                            </p>
-                            <p className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold">
-                              Auto-Trim Dialogue & Pauses (1:1 Frame-Lock)
-                            </p>
-                          </div>
+                        <div>
+                          <p className="text-xs font-bold text-slate-800 dark:text-zinc-100">
+                            စကားပြောခန်း / Silence Gaps အလိုအလျောက် ဖြတ်ထုတ်မည်
+                          </p>
+                          <p className="text-[10px] text-purple-600 dark:text-purple-400 font-semibold">
+                            Auto-Trim Dialogue & Pauses (1:1 Frame-Lock)
+                          </p>
                         </div>
                         <button
                           type="button"

@@ -324,7 +324,7 @@ const Voiceover: React.FC<VoiceoverProps> = ({ onSpendCredits }) => {
       setVoicePitch(Math.max(-25, Math.min(25, pitchDiff)));
 
       const matchedCharName = characters.find(c => c.id === profile.recommendedCharId)?.name || 'Matching Voice';
-      setSampleStatus(`🎯 နမူနာအသံနှင့် အကိုက်ညီဆုံးအသံ (${matchedCharName}) ကို ရွေးချယ်ပြီး လူစကားပြောသဘာဝအတိုင်း စတိုင်ကို ချိတ်ဆက်ပေးလိုက်ပါပြီ (${Math.round(profile.traits.pitchHz)}Hz • ${profile.traits.tone} tone)`);
+      setSampleStatus(`နမူနာအသံနှင့် အကိုက်ညီဆုံးအသံ (${matchedCharName}) ကို ရွေးချယ်ပြီး လူစကားပြောသဘာဝအတိုင်း စတိုင်ကို ချိတ်ဆက်ပေးလိုက်ပါပြီ (${Math.round(profile.traits.pitchHz)}Hz · ${profile.traits.tone} tone)`);
     } catch (err: unknown) {
       console.warn('Sample voice analysis error:', err);
       setSampleStatus('Sample voice မှတ်တမ်းတင်ပြီးပါပြီ (စကားပြောဟန်ပန်ကို အလိုအလျောက် သုံးစွဲပါမည်)');

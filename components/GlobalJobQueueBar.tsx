@@ -51,7 +51,7 @@ export const GlobalJobQueueBar: React.FC<GlobalJobQueueBarProps> = ({ currentPat
             gdrive_url: st.gdrive_url,
           });
           if (prevStatus !== 'completed' && st.status === 'completed') {
-            toast.success(`🎬 "${job.title}" ပြီးဆုံးပါပြီ!`);
+            toast.success(`"${job.title}" ပြီးဆုံးပါပြီ!`);
           } else if (prevStatus !== 'failed' && st.status === 'failed') {
             toast.error(`"${job.title}" မအောင်မြင်ပါ`);
           }

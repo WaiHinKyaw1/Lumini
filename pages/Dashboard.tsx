@@ -168,10 +168,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onAction, stats, onOpenCredits })
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl px-5 py-3">
-            <span className="text-[10px] uppercase tracking-wide text-slate-400 dark:text-zinc-400 block">Credits</span>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-2xl font-bold text-slate-900 dark:text-white">{stats.credits}</span>
+          <div className="bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 rounded-2xl px-4 py-2.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">Credits</span>
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white">{stats.credits}</span>
               <button 
                 onClick={onOpenCredits}
                 className="text-[10px] font-semibold text-accent hover:underline uppercase"
@@ -181,9 +181,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onAction, stats, onOpenCredits })
             </div>
           </div>
 
-          <div className="bg-gray-100 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-2xl px-5 py-3">
-            <span className="text-[10px] uppercase tracking-wide text-slate-400 dark:text-zinc-400 block">Generated</span>
-            <span className="text-2xl font-bold text-slate-900 dark:text-white">{stats.totalGenerated}</span>
+          <div className="bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 rounded-2xl px-4 py-2.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-zinc-500 block">Generated</span>
+            <span className="text-2xl font-bold tabular-nums text-slate-900 dark:text-white">{stats.totalGenerated}</span>
           </div>
         </div>
       </div>
@@ -192,34 +192,39 @@ const Dashboard: React.FC<DashboardProps> = ({ onAction, stats, onOpenCredits })
       <div className="grid grid-cols-2 gap-2.5 sm:hidden">
         <button
           onClick={() => onAction('oneclick')}
-          className="p-3 rounded-2xl bg-gradient-to-br from-indigo-600/20 via-purple-600/20 to-indigo-600/10 border border-indigo-500/30 text-left active:scale-[0.98] transition-all"
+          className="p-3.5 rounded-2xl bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 hover:border-indigo-500/40 text-left transition-colors"
         >
-          <div className="flex items-center justify-between mb-1">
-            <span className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-black shadow-md shadow-indigo-600/30">
-              ⚡
+          <div className="flex items-center justify-between mb-2">
+            <span className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
             </span>
-            <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-400">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-indigo-500">
               Auto
             </span>
           </div>
-          <p className="font-bold text-xs text-slate-900 dark:text-white">OneClick Recap</p>
-          <p className="text-[10px] text-slate-500 dark:text-zinc-400 mt-0.5 truncate">EN to MM AI Recap</p>
+          <p className="font-semibold text-xs text-slate-900 dark:text-white">OneClick Recap</p>
+          <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 truncate">EN to MM AI Recap</p>
         </button>
 
         <button
           onClick={() => onAction('dramadubbing')}
-          className="p-3 rounded-2xl bg-gradient-to-br from-amber-600/20 via-orange-600/20 to-amber-600/10 border border-amber-500/30 text-left active:scale-[0.98] transition-all"
+          className="p-3.5 rounded-2xl bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 hover:border-amber-500/40 text-left transition-colors"
         >
-          <div className="flex items-center justify-between mb-1">
-            <span className="w-7 h-7 rounded-lg bg-amber-600 text-white flex items-center justify-center text-xs font-black shadow-md shadow-amber-600/30">
-              🎬
+          <div className="flex items-center justify-between mb-2">
+            <span className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
             </span>
-            <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-500">
               Drama
             </span>
           </div>
-          <p className="font-bold text-xs text-slate-900 dark:text-white">တရုတ်ကား Dubbing</p>
-          <p className="text-[10px] text-slate-500 dark:text-zinc-400 mt-0.5 truncate">ဇာတ်ကောင် အသံသွင်း</p>
+          <p className="font-semibold text-xs text-slate-900 dark:text-white">တရုတ်ကား Dubbing</p>
+          <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 truncate">ဇာတ်ကောင် အသံသွင်း</p>
         </button>
       </div>
 
@@ -269,13 +274,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onAction, stats, onOpenCredits })
               key={action.path}
               onClick={() => onAction(action.path)}
               aria-label={`${action.title} module ဖွင့်ရန် (${action.cost} CR)`}
-              className="group p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 hover:border-accent/50 hover:shadow-md active:scale-[0.98] transition-all text-left min-h-[110px]"
+              className="group p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#0c0c0e] border border-gray-200 dark:border-white/10 hover:border-accent/50 transition-colors text-left min-h-[110px]"
             >
               <div className="flex items-start justify-between mb-4">
-                <div className={`p-2.5 rounded-xl bg-gray-50 dark:bg-white/5 border border-gray-100 dark:border-white/5 ${action.color}`}>
+                <div className={`p-2 rounded-xl bg-gray-100/80 dark:bg-white/[0.04] ${action.color}`}>
                   {action.icon}
                 </div>
-                <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-400 uppercase">
+                <span className="text-[10px] font-semibold tabular-nums text-slate-400 dark:text-zinc-500 uppercase">
                   {action.cost} CR
                 </span>
               </div>

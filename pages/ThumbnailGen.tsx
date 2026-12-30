@@ -65,7 +65,7 @@ const FONTS: { id: BurmeseFontOption; name: string }[] = [
 ];
 
 const COLOR_THEMES: { id: TextColorTheme; color: string; label: string }[] = [
-  { id: 'cyan-gold', color: '#00F2FE', label: 'Electric Cyan & Gold ✨' },
+  { id: 'cyan-gold', color: '#00F2FE', label: 'Electric Cyan & Gold' },
   { id: 'yellow', color: '#FACC15', label: 'Golden Yellow' },
   { id: 'cyan', color: '#06B6D4', label: 'Neon Cyan' },
   { id: 'white', color: '#FFFFFF', label: 'Clean White' },
@@ -691,7 +691,7 @@ const ThumbnailGen: React.FC<ThumbnailGenProps> = ({ onSpendCredits }) => {
                   }`}
                 >
                   <div className="flex items-center gap-1.5 font-bold text-xs text-cyan-400">
-                    <span>🎬 DeepClip 3D</span>
+                    <span>DeepClip 3D</span>
                   </div>
                   <p className="text-[10px] text-slate-500 dark:text-zinc-400 mt-0.5 line-clamp-1">
                     TikTok Viral • Cyan & Gold
